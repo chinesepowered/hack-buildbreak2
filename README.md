@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://avid-peacock-443.convex.site"><b>Try it live</b></a>
   &nbsp;&nbsp;·&nbsp;&nbsp;
-  <a href="docs/demo.mp4"><b>Watch the demo</b></a> (2 min 17 s)
+  <a href="docs/demo.mp4"><b>Watch the demo</b></a> (2 min 14 s)
   &nbsp;&nbsp;·&nbsp;&nbsp;
   <a href="https://avid-peacock-443.convex.site/rule"><b>Try to fool the rule</b></a>
 </p>
