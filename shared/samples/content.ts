@@ -487,11 +487,11 @@ export const REPLIES: Record<"good" | "again" | "done" | "person", PerLang<strin
     zh: "对了，做得好。",
   },
   again: {
-    en: "You missed something. Watch this part again.",
-    es: "Le faltó algo. Vea esta parte otra vez.",
-    pt: "Faltou uma coisa. Veja esta parte de novo.",
-    vi: "Bạn còn thiếu một ý. Xem lại phần này nhé.",
-    zh: "还漏了一点。再看一遍这一段。",
+    en: "Not quite. Watch this part again.",
+    es: "Todavía no. Vea esta parte otra vez.",
+    pt: "Ainda não. Veja esta parte de novo.",
+    vi: "Chưa đúng lắm. Xem lại phần này nhé.",
+    zh: "还不太对。再看一遍这一段。",
   },
   done: {
     en: "You're signed off. Stay safe out there.",
