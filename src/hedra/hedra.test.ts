@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { checkAnswer } from "../../shared/answerCheck";
 import { reviewScript } from "../../shared/review";
 import { sampleScript } from "../../shared/samples";
-import { LANGUAGES } from "../../shared/languages";
+import { LANGUAGES, SAMPLE_LANGUAGES } from "../../shared/languages";
+import type { Question } from "../../shared/types";
 import { connect } from "./client";
 import { fakeHedra, TRANSLATED, WRITTEN } from "./fakeHedra";
 import { estimateCost, MODELS, YUZU_VOICE } from "./models";
@@ -195,6 +196,16 @@ describe("the simulated run", () => {
     expect([...spanish.lines, ...spanish.questions].every((item) => back[item.id])).toBe(true);
     expect(request).not.toHaveBeenCalled();
   });
+});
+
+it("keeps every phrase of the prepared talk, in every language it's in", async () => {
+  const { script } = await soon(writeTalk(simulated, PHOTO, "Something else entirely."));
+  for (const lang of SAMPLE_LANGUAGES) {
+    const made = lang === "en" ? script : (await soon(translateTalk(simulated, script, lang))).script;
+    expect(reviewScript(made), lang).toEqual([]);
+    const phrases = (questions: Question[]) => questions.map((question) => question.points.map((point) => new Set(point.accept)));
+    expect(phrases(made.questions), lang).toEqual(phrases(sampleScript("trench", lang).questions));
+  }
 });
 
 it("estimates about a dollar for each language", () => {

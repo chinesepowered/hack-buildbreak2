@@ -5,7 +5,8 @@ import type { Script } from "./types";
 /** How often a worker can miss the same question before the supervisor steps in. */
 export const MAX_MISSES = 2;
 
-const LIMITS = { lines: 8, questions: 4, points: 3, phrases: 60, text: 420, phrase: 2000, title: 90 };
+/** The writer keeps to the same limits, so nothing it hands over is turned away here. */
+export const LIMITS = { lines: 8, questions: 4, points: 3, phrases: 60, text: 420, phrase: 2000, title: 90 };
 
 /**
  * Looks for reasons a written talk can't go out. The important one: each question comes with an

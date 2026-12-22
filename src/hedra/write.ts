@@ -1,5 +1,5 @@
 import { language } from "../../shared/languages";
-import { reviewScript } from "../../shared/review";
+import { LIMITS, reviewScript } from "../../shared/review";
 import type { Script } from "../../shared/types";
 import { HedraProblem, type Ask, type Engine } from "./engine";
 import { MODELS } from "./models";
@@ -128,4 +128,4 @@ export function mergeTranslation(english: Script, translated: Translated, lang: 
 }
 
 const slug = (id: string) => id.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "line";
-const phrases = (accept: string[]) => [...new Set(accept.map((phrase) => phrase.trim().toLowerCase()).filter((phrase) => phrase && phrase.length <= 900))].slice(0, 60);
+const phrases = (accept: string[]) => [...new Set(accept.map((phrase) => phrase.trim().toLowerCase()).filter((phrase) => phrase && phrase.length <= LIMITS.phrase))].slice(0, LIMITS.phrases);
