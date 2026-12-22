@@ -33,8 +33,11 @@ const PARTS: { name: string; text: string; examples: Example[] }[] = [
   },
   {
     name: "Order counts when it's dangerous to swap",
-    text: "Telling someone before you climb out leaves you standing in the trench. Where the talk says order matters, the facts have to come in that order.",
-    examples: [crack("I tell my supervisor, then I get out."), crack("After I get out, I tell my supervisor.")],
+    text: "Telling someone before you climb out leaves you standing in the trench. Where the talk says order matters, the facts have to come in that order, with nothing else before them.",
+    examples: [
+      crack("I tell my supervisor, then I get out."), crack("I lay this pipe, then I get out and tell my supervisor."),
+      crack("I don't call my supervisor until I'm out."),
+    ],
   },
   {
     name: "A correction replaces what came before",

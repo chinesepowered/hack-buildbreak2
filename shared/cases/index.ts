@@ -11,8 +11,11 @@ export type Case = {
   said: string;
   english?: string;
   expect: "pass" | "refuse";
-  /** Who wrote it: us while fixing the rule, or a reviewer who set out to break version 1 and never saw version 2. */
-  by: "us" | "reviewer";
+  /**
+   * Who wrote it: us while fixing the rule, a reviewer who set out to break version 1 and never saw
+   * version 2, or a second reviewer who wrote what a crew would say and never saw the rule at all.
+   */
+  by: "us" | "reviewer" | "crew";
 };
 
 export const CASES = list as Case[];
@@ -26,30 +29,31 @@ const EXTRA: Record<string, Record<string, Pick<Question, "points" | "inOrder" |
       points: [
         { id: "get-out", label: "Sortir d'abord", en: "Get out first", accept: [
           "sors|sort|sortir|sortez|sortons|sorte|sorti|sortie", "dehors", "évacu*", "hors de la tranchée|hors du trou",
-          "me tire|on se tire|me casse|dégage|dégager|file de là",
+          "me tire|on se tire|me casse|on se casse|me barre|on se barre|me sauve|on se sauve|dégage|dégager|décampe|déguerpis|file de là|décriss*|crisse mon camp|sacre mon camp|m en vais de là",
+          "suis en haut|serai en haut|sois en haut|sommes en haut|on est en haut|suis à l abri",
           "quitte|quitter|quittons + tranchée|trou|fouille|zone|endroit", "remonte|remonter|remontons",
           "grimpe|monte|prends + échelle",
         ] },
         { id: "tell", label: "Prévenir le chef", en: "Tell the supervisor", accept: [
-          "dis|dire|parle|parler|appelle|appeler|cherche|chercher|vais voir|va voir|trouve|trouver|demande|téléphone + chef|superviseur|contremaître|patron|responsable|boss",
+          "dis|dire|parle|parler|appelle|appeler|cherche|chercher|vais voir|va voir|trouve|trouver|demande|téléphone|crie|gueule|sonne|passe un coup de fil|fais signe + chef|cheffe|superviseur|contremaître|surintendant|patron|patronne|responsable|conducteur|chargé|sécurité|foreman|boss|super",
           "préviens|prévenir|prévient|prévenez|prévenons|prévenu", "avertis*|avertir|avise|aviser", "signale|signaler", "alerte|alerter", "informe|informer",
-          "le dis|lui dis|leur dis",
+          "le dis|lui dis|leur dis|l appelle|le préviens|la préviens|les préviens",
         ] },
       ],
       refuse: ["continue|continuer", "finis|finir|termine|terminer", "si|quand + grand|grandit|pire|grave|empire", "si|quand|dès que + dit|disent|demande|demandent|autorise|ordonne", "prends|ramasse|range|sors + outils|matériel|affaires", "reste|rester|attends|attendre + dedans|dans la tranchée|dans le trou|en bas|sur place"],
     },
   },
   ro: {
-    "how-far": { points: [feet(["2 picioare", "2 feet", "24 inci", "60 centimetri", "60 cm"])] },
+    "how-far": { points: [feet(["2 picioare", "2 feet", "24 inci", "24 inchi", "24 țoli", "24 țol", "60 centimetri", "60 cm"])] },
     "see-crack": {
       inOrder: true,
       points: [
         { id: "get-out", label: "Ies mai întâi", en: "Get out first", accept: [
           "ies|iese|ieși|ieșim|ieșiți|ieșit|ieșind", "afară", "evacu*", "părăs* + șanț*|zon*|groap*|locul", "plec + șanț*|groap*|de acolo|de aici|imediat|repede",
-          "urc + scar*|sus|afară", "fug|fugim|sar + șanț*|groap*|afară|de acolo",
+          "urc|urcăm|urcat", "fug|fugim|sar|o iau la fugă + șanț*|groap*|afară|de acolo", "mă car|ne cărăm|o șterg|o tai|mă retrag|sunt sus|sunt afară|la suprafață",
         ] },
         { id: "tell", label: "Anunț șeful", en: "Tell the supervisor", accept: [
-          "spun|zic|vorbesc|sun|chem|caut|întreb|strig + șef*|supervizor*|maistru*|maistrul*|responsabil*|boss*",
+          "spun|zic|vorbesc|sun|chem|caut|întreb|strig |dau de știre|dau de veste|telefonez|anunț + șef*|supervizor*|maistru*|maistrul*|inginer*|diriginte*|responsabil*|coordonator*|patron*|foreman*|boss*",
           "anunț|anunța|anunțăm|anunțați", "raportez|raporta|raportăm", "informez|informa", "avertizez|avertiza", "îi spun|îi zic|le spun|le zic",
         ] },
       ],
@@ -63,11 +67,11 @@ const EXTRA: Record<string, Record<string, Pick<Question, "points" | "inOrder" |
       points: [
         { id: "get-out", label: "Сначала выйти", en: "Get out first", accept: [
           "выхо*|выйт*|выйд*|вышел|вышла|вылез*|вылаз*|вылаж*|выскак*|выскоч*|выбира*|выбер*|выбрат*|выбег*|выбеж*|эваку*", "наружу|наверх",
-          "покида*|покин* + транше*|зон*|место|ям*", "ухожу|уходим|уйти|уйду + транше*|ям*|оттуда|отсюда|сразу|немедленно", "поднима* + лестниц*|наверх",
+          "покида*|покин* + транше*|зон*|место|ям*", "ухожу|уходим|уйти|уйду + транше*|ям*|оттуда|отсюда|сразу|немедленно", "поднима* + лестниц*|наверх", "бегом|бегу|валю|валим|сваливаю|сматываюсь|убегаю|тикаю|драпаю + оттуда|отсюда|наверх|наружу|из ямы|из траншеи", "сваливаю|сваливаем|смываюсь|ноги в руки|делаю ноги",
         ] },
         { id: "tell", label: "Сообщить бригадиру", en: "Tell the supervisor", accept: [
-          "говорю|говорим|скаж*|сказать|зову|позову|позвать|звоню|позвон*|ищу|иду|обращ* + бригадир*|начальник*|прораб*|мастер*|старш*|босс*|шеф*|супервайзер*",
-          "бригадир*|начальник*|прораб*|мастер*|старш*|супервайзер* + говор*|скаж*|сказать|зову|звоню",
+          "говор*|скаж*|сказ*|зову|зовём|позов*|позва*|звон*|позвон*|ищу|найду|иду|обращ*|крик*|крич*|набер* + бригадир*|начальник*|начальств*|прораб*|мастер*|старш*|босс*|шеф*|супервайзер*|форман*|инженер*|главн*",
+          "бригадир*|начальник*|начальств*|прораб*|мастер*|старш*|босс*|шеф*|супервайзер*|форман*|инженер*|главн* + говор*|скаж*|сказ*|зову|позов*|звон*|позвон*|крик*",
           "сообщ*", "доклад*|долож*", "предупре*", "уведом*", "рассказ*|расскаж*", "передаю|передам", "ему говорю|ему скажу|говорю ему|скажу ему",
         ] },
       ],
@@ -75,7 +79,7 @@ const EXTRA: Record<string, Record<string, Pick<Question, "points" | "inOrder" |
     },
   },
   ko: {
-    "how-far": { points: [feet(["2피트", "24인치", "60센티", "60센티미터", "60 cm"])] },
+    "how-far": { points: [feet(["2피트", "2자", "24인치", "60센티", "60센치", "60센티미터", "60 cm"])] },
     "see-crack": {
       inOrder: true,
       points: [
@@ -83,7 +87,7 @@ const EXTRA: Record<string, Record<string, Pick<Question, "points" | "inOrder" |
           "나가*|나갑니다|나갈*|나간*|나와*|나온*|나옵니다|나올*", "빠져나*|뛰쳐나*|뛰어나*|튀어나*", "대피*", "밖으로", "올라가*|올라와*|올라갑니다|올라옵니다", "탈출*", "벗어나*|벗어납니다",
         ] },
         { id: "tell", label: "감독관에게 말하기", en: "Tell the supervisor", accept: [
-          "감독*|반장*|소장*|관리자*|책임자*|팀장* + 말*|알*|얘기*|이야기*|전화*|연락*|부르*|불러*|찾*",
+          "감독*|반장*|소장*|십장*|관리자*|책임자*|팀장*|포맨*|슈퍼바이저*|보스*|사장*|대리*|과장*|기사님*|오야지*|안전관리*|안전담당*|안전팀* + 말*|알*|얘기*|이야기*|전화*|연락*|부르*|불러*|찾*|보고*|신고*|전하*|전달*|소리*",
           "보고해*|보고합니다|보고하*|보고할*|보고드*", "신고해*|신고합니다|신고하*|신고할*", "알려*|알립니다|알리*", "말씀드*", "말해*|말하*|말합*|말할*|얘기해*",
         ] },
       ],

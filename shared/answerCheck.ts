@@ -10,7 +10,8 @@ import type { CheckResult, Lang, Point, Question, Span, Why } from "./types";
  * 3. Amounts are compared as numbers, and a limit only works one way. "Less than two feet", "one or
  *    two feet" and "two feet, but one will do" aren't "at least two feet". "Never less than two
  *    feet" is.
- * 4. Where the talk says the order matters, the facts have to come in that order.
+ * 4. Where the talk says the order matters, the facts have to come in that order, and nothing else
+ *    may come before them. "I lay this pipe, then I get out" isn't getting out first.
  * 5. A correction replaces what was said before it. "Two feet. No, one foot."
  * 6. A question can have phrases that rule an answer out, whatever else it says.
  *
@@ -24,6 +25,12 @@ export function checkAnswer(
 ): CheckResult {
   const answer = listen(transcript, lang);
   const found = question.points.map((point) => findFact(answer, point));
+  // "I don't call him until I'm out" does promise the call, once the other fact is done.
+  found.forEach((matches, i) => matches.forEach((match) => {
+    const [from, to] = answer.postponed(startOf(match)) ?? [0, 0];
+    const waits = found.some((others, j) => j !== i && others.some((other) => other.why === null && startOf(other) >= from && startOf(other) < to));
+    if (match.why === "denied" && waits) match.why = null;
+  }));
   const actions = found.flat().filter((match) => match.why === null).map(startOf);
   const when = (match: Match) => answer.when(startOf(match), endOf(match), actions);
 
@@ -33,7 +40,8 @@ export function checkAnswer(
   let before = Infinity;
   for (let i = question.points.length - 1; i >= 0; i--) {
     const counts = found[i].filter((match) => match.why === null);
-    const inTime = counts.filter((match) => when(match) < before).sort((a, b) => when(b) - when(a));
+    const inTime = counts.filter((match) => when(match) < before && (i > 0 || !answer.comesSecond(startOf(match), counts.map(startOf))))
+      .sort((a, b) => when(b) - when(a));
     const best = question.inOrder ? inTime[0] : counts[0];
     chosen[i] = best;
     if (best) {
@@ -87,8 +95,8 @@ function findFact(answer: Answer, point: Point): Match[] {
 // Phrases
 
 type Amount = { value: number; unit: string[] };
-/** Terms that follow each other, each a choice of phrases, each a row of words. */
-type Phrase = { terms: string[][][]; amount?: Amount };
+/** Terms that follow each other, each a choice of phrases, each a row of words. "^" only counts where a thought starts. */
+type Phrase = { terms: string[][][]; opens: boolean; amount?: Amount };
 
 const phraseCache = new Map<string, Phrase>();
 
@@ -97,7 +105,7 @@ function parsePhrase(phrase: string, lang: Lang): Phrase {
   const known = phraseCache.get(key);
   if (known) return known;
   const terms = phrase.split("+").map((term) => term.split("|").map((words) => wantedWords(words, lang)).filter((words) => words.length));
-  const parsed: Phrase = { terms: terms.every((term) => term.length) ? terms : [] };
+  const parsed: Phrase = { terms: terms.every((term) => term.length) ? terms : [], opens: phrase.startsWith("^") };
   // "two feet": a number with something to count behind it.
   if (parsed.terms.length === 1 && parsed.terms[0].length === 1) {
     const [words] = parsed.terms[0];
@@ -120,6 +128,7 @@ function wantedWords(text: string, lang: Lang): string[] {
 function findPhrase(answer: Answer, phrase: Phrase, ruling = false): Match[] {
   const matches: Match[] = [];
   for (let i = 0; i < answer.said.length; i++) {
+    if (phrase.opens && answer.thoughtStart(i) !== i) continue;
     const parts: [number, number][] = [];
     const limit = answer.thoughtEnd(i + 1);
     for (const term of phrase.terms) {
@@ -128,6 +137,8 @@ function findPhrase(answer: Answer, phrase: Phrase, ruling = false): Match[] {
       parts.push(next);
     }
     if (!parts.length || parts.length < phrase.terms.length) continue;
+    // "Stop. Don't climb it": the words closest to each other belong together.
+    if (parts.length > 1 && answer.nextWords(i + 1, parts[1][0], phrase.terms[0])) continue;
     const last = parts[parts.length - 1];
     const saysNoItself = parts.some(([a, b]) => answer.has(["no", "noAfter", "noNo", "notNo"], a, b));
     const denied = (!saysNoItself && answer.isDenied(i, last[0], last[1], ruling)) || answer.isTakenBack(i);
@@ -143,14 +154,23 @@ function findAmounts(answer: Answer, amounts: Amount[], limit: Point["limit"]): 
   if (!amounts.length) return [];
   const { said, words } = answer;
   const units = [...new Map(amounts.map(({ unit }) => [unit.join(" "), unit])).values()].sort((a, b) => b.length - a.length);
+  const names = units.map((unit) => ({ unit, rows: [unit, ...singulars(unit, answer.lang)] }));
+  /** Which of our units is named at `at`, and where its name ends. */
+  const unitAt = (at: number) => {
+    for (const { unit, rows } of names) {
+      const end = answer.wordsAt(at, rows);
+      if (end !== null) return { unit, end };
+    }
+    return undefined;
+  };
   const wanted = (unit: string[]) => amounts.filter((amount) => amount.unit.join(" ") === unit.join(" ")).map((amount) => amount.value);
   const isSafe = (value: number, unit: string[]) =>
     limit === "min" ? value >= Math.min(...wanted(unit)) : limit === "max" ? value <= Math.max(...wanted(unit)) : wanted(unit).includes(value);
 
   /** Every number in the answer, with the unit it counts if that is one of ours. */
   const groups = readNumbers(said, words).map(({ values, start, end }) => {
-    const behind = end < said.length && !said[end].gap ? units.find((unit) => answer.wordsAt(end, [unit]) !== null) : undefined;
-    if (behind) return { values, start, end: answer.wordsAt(end, [behind])!, unit: behind };
+    const behind = end < said.length && !said[end].gap ? unitAt(end) : undefined;
+    if (behind) return { values, start, end: behind.end, unit: behind.unit };
     // "Фута два" is about two feet.
     const ahead = words.unitFirst && !said[start].gap ? units.find((unit) => start >= unit.length && answer.wordsAt(start - unit.length, [unit]) !== null) : undefined;
     return { values, start: ahead ? start - ahead.length : start, end, unit: ahead };
@@ -165,7 +185,13 @@ function findAmounts(answer: Answer, amounts: Amount[], limit: Point["limit"]): 
     const unit = other.unit ??
       (joined(other, accepted) || joined(accepted, other) || answer.isEnough(other.end) ? accepted.unit : undefined);
     return unit !== undefined && !other.values.every((value) => isSafe(value, unit)) &&
-      !answer.isTakenBack(other.start) && !answer.isMaybe(other.start) && !answer.isDismissed(other.start, other.end);
+      !answer.isTakenBack(other.start) && !answer.isMaybe(other.start) && !answer.isDismissed(other.start, other.end) && !isWarning(other);
+  };
+  /** "They left it one foot off and it CAVED in." The nearest amount to what went wrong is the one to avoid. */
+  const isWarning = (other: Group) => {
+    const before = groups.findLast((group) => group.unit && group.end <= other.start);
+    const after = groups.find((group) => group.unit && group.start >= other.end);
+    return answer.goesWrong(before?.end ?? 0, after?.start ?? said.length, other.start, other.end);
   };
 
   return groups.flatMap((group): Match[] => {
@@ -186,6 +212,15 @@ function findAmounts(answer: Answer, amounts: Amount[], limit: Point["limit"]): 
     if (answer.isTakenBack(start)) why = "denied";
     return [{ parts: [[start, end]], why }];
   });
+}
+
+/** "Un pie" is one of the "pies", and "один фут" one of the "футов". */
+function singulars(unit: string[], lang: Lang): string[][] {
+  const word = unit[unit.length - 1];
+  const other = (last: string) => [...unit.slice(0, -1), last];
+  if (lang === "ru") return word.length > 3 ? [other(`${word.replace(/(ов|ах|[аеиуы])$/, "")}*`)] : [];
+  if (/oare$/.test(word)) return [other(word.replace(/oare$/, "or"))];
+  return /..s$/.test(word) ? [other(word.slice(0, -1))] : [];
 }
 
 type Heard = { norm: string; gap: number };
@@ -277,7 +312,8 @@ function numberValue(norm: string, words: Dictionary): number | null {
 
 const MARKS = [
   "no", "noAfter", "noNo", "notNo", "next", "after", "afterBehind", "before", "beforeBehind", "first", "under", "underBehind",
-  "over", "overBehind", "about", "tooMuch", "tooLittle", "enough", "if", "seen", "either", "takeBack",
+  "over", "overBehind", "about", "tooMuch", "tooLittle", "enough", "bad", "if", "seen", "either", "takeBack",
+  "then", "until", "already", "letGo",
 ] as const;
 type Kind = (typeof MARKS)[number];
 type Mark = { kinds: Set<Kind>; start: number; end: number };
@@ -326,6 +362,17 @@ function listen(transcript: string, lang: Lang) {
     return i;
   };
 
+  /** How many of these words aren't among the small ones the rule listens for. */
+  const otherWords = (from: number, to: number) => {
+    let count = 0;
+    for (let i = from; i < to; i++) if (!marks.some((mark) => i >= mark.start && i < mark.end)) count++;
+    return count;
+  };
+  const sentenceStart = (i: number) => {
+    while (i > 0 && said[i].gap < 2) i--;
+    return i;
+  };
+
   // Pieces between punctuation. A lone "no" between two of them takes back the one before it.
   const pieces: [number, number][] = [];
   said.forEach((token, i) => (i === 0 || token.gap ? pieces.push([i, i + 1]) : (pieces[pieces.length - 1][1] = i + 1)));
@@ -342,6 +389,9 @@ function listen(transcript: string, lang: Lang) {
     while (next < pieces.length && afterTakeBack(next) > next) next = afterTakeBack(next);
     return next > p + 1 && next < pieces.length && afterTakeBack(p) === p;
   });
+
+  /** "Until" behind a no: "I don't call him UNTIL I'm out." */
+  const isWaitedFor = (mark: Mark) => mark.kinds.has("until") && mark.start > 0 && has(["no"], thoughtStart(mark.start - 1), mark.start);
 
   return {
     lang, said, words, has, thoughtStart, thoughtEnd,
@@ -381,7 +431,18 @@ function listen(transcript: string, lang: Lang) {
     /** "One's plenty." */
     isEnough: (end: number) => has(["enough"], end, Math.min(thoughtEnd(end), end + REACH + 1)),
     /** "One foot isn't enough", "one foot is too close". */
-    isDismissed: (start: number, end: number) => has(["no", "noAfter", "noNo", "tooLittle"], thoughtStart(start), thoughtEnd(end)),
+    isDismissed(start: number, end: number): boolean {
+      const [from, to] = [thoughtStart(start), thoughtEnd(end)];
+      // "One foot never caved in on me" is no warning.
+      return has(["tooLittle"], from, to) || (has(["no", "noAfter", "noNo"], from, to) && !has(["bad"], from, to));
+    },
+    /** Does something go wrong in the same sentence, between the amounts on either side? "A foot off, and it caved in." */
+    goesWrong(previous: number, next: number, start: number, end: number): boolean {
+      const from = Math.max(previous, sentenceStart(start));
+      let to = end;
+      while (to < next && said[to].gap < 2) to++;
+      return marks.some((mark) => mark.kinds.has("bad") && mark.start >= from && mark.end <= to && !has(["no", "noAfter"], thoughtStart(mark.start), thoughtEnd(mark.end)));
+    },
     isTakenBack: (i: number) => takenBack[pieces.findIndex(([from, to]) => i >= from && i < to)],
 
     /** Is the amount at [start, end) turned into a maximum (or a minimum)? `previous` is where the amount before it ends. */
@@ -400,6 +461,30 @@ function listen(transcript: string, lang: Lang) {
       return has([behind], end, stop) || (next !== undefined && isMark(next, behind));
     },
 
+    /** The thought that has to happen first, in "I don't call him UNTIL I'M OUT". */
+    postponed(start: number): [number, number] | null {
+      const next = thoughtEnd(start + 1);
+      const waits = marks.some((mark) => mark.start === next && mark.kinds.has("until"));
+      return waits && has(["no"], thoughtStart(start), next) ? [next, thoughtEnd(next + 1)] : null;
+    },
+
+    /**
+     * Is there something else to do before the action at `start`, which has to come first? "I lay this
+     * pipe, THEN I get out." "FIRST I take a picture, I get out..." What someone sees, says no to or
+     * lets go of doesn't count. `same` is where that action is said.
+     */
+    comesSecond(start: number, same: number[]): boolean {
+      const isElse = (from: number, to: number, least = 2) =>
+        otherWords(from, to) >= least && !has(["if", "seen", "after", "no", "letGo", "bad"], from, to) && !same.some((at) => at >= from && at < to);
+      const opens = thoughtStart(start);
+      const then = marks.findLast((mark) => mark.kinds.has("then") && mark.start >= opens && mark.end <= start && start - mark.end <= REACH);
+      if (then && then.start > 0 && isElse(sentenceStart(then.start - (said[then.start].gap > 1 ? 1 : 0)), then.start)) return true;
+      // "사진 찍은 다음에 나가요": the "after" stands behind the other thing.
+      const behind = marks.find((mark) => mark.kinds.has("afterBehind") && mark.end === opens);
+      if (behind && isElse(thoughtStart(behind.start), behind.start, 1)) return true;
+      return marks.some((mark) => mark.kinds.has("first") && mark.end <= opens && isElse(thoughtStart(mark.start), thoughtEnd(mark.end)));
+    },
+
     /**
      * Where the action comes in the order of events, which isn't always where it comes in the
      * sentence. In "before I get out I tell him", "before" belongs to the first action after it.
@@ -407,13 +492,17 @@ function listen(transcript: string, lang: Lang) {
     when(start: number, end: number, actions: number[]): number {
       const far = said.length + 1;
       const from = thoughtStart(start);
+      // "I call him from outside", "ya estando afuera": out by then, wherever it stands.
+      const done = marks.some((mark) => (mark.kinds.has("already") && mark.start >= start && mark.end <= end) ||
+        (mark.kinds.has("after") && mark.start <= start && mark.end > start));
+      if (done) return start - 2 * far;
       const lead = marks.findLast((mark) => mark.start >= from && mark.end <= start && start - mark.end <= REACH &&
-        (mark.kinds.has("after") || mark.kinds.has("before") || mark.kinds.has("first")) &&
+        (mark.kinds.has("after") || mark.kinds.has("before") || mark.kinds.has("first") || isWaitedFor(mark)) &&
         !actions.some((action) => action >= mark.end && action < start));
       const tail = marks.find((mark) => mark.start === end && !said[end].gap &&
         (mark.kinds.has("beforeBehind") || mark.kinds.has("afterBehind") || mark.kinds.has("first")));
       if (tail?.kinds.has("beforeBehind") || lead?.kinds.has("before")) return start + far;
-      if (tail?.kinds.has("afterBehind") || lead?.kinds.has("after")) return start - 2 * far;
+      if (tail?.kinds.has("afterBehind") || (lead && (lead.kinds.has("after") || isWaitedFor(lead)))) return start - 2 * far;
       return lead || tail ? start - far : start;
     },
   };

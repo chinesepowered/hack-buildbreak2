@@ -3,7 +3,7 @@
  * judged it. A test fails if the rule changes without a new version here.
  */
 export const RULE = {
-  version: "v3",
+  version: "v4",
   files: ["shared/answerCheck.ts", "shared/answerWords.ts"],
-  sha256: "a4052570e37345763cf0a160164b01d0ac0423bac58316903544cc326d248ecd",
+  sha256: "9a4a7045c7840989c9f1c6f7030aff1314d64c7b0a44ac9633a4e16c01b74877",
 };
