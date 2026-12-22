@@ -1,0 +1,15 @@
+node_modules
+dist
+.convex
+convex/_generated/ai
+.env
+.env.*
+!.env.example
+*.local
+*.log
+.DS_Store
+.venv
+__pycache__
+test-results
+playwright-report
+/video/build
