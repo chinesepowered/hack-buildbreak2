@@ -35,10 +35,14 @@ export function Notes({ simulated, value, onChange, getTalk, busy, onWrite }: Pr
     focus: "far-field",
     getPass: async () => getPass({ caller: { as: "supervisor", ...(await getTalk()) } }),
     onWords: (text) => set({ words: [before.current, text].filter(Boolean).join(" ") }),
-    onDone: (text) => text && set({ words: [before.current, text].filter(Boolean).join(" ") }),
-    onProblem: (kind, failure) =>
-      setError(kind === "blocked" ? "The microphone is blocked. Type what you want to say instead." : problem(failure, "The microphone stopped. Try again, or type it.")),
+    onDone: (text) => (text ? set({ words: [before.current, text].filter(Boolean).join(" ") }) : nothingSaid()),
+    onProblem: (kind, failure) => {
+      setError(kind === "blocked" ? "The microphone is blocked. Type what you want to say instead." : problem(failure, "The microphone stopped. Try again, or type it."));
+      nothingSaid();
+    },
   });
+  /** The example steps aside for the visitor's own words, and comes back if there weren't any. */
+  const nothingSaid = () => simulated && !latest.current.words && set({ words: EXAMPLE_WORDS });
   const listening = mic.state !== "off";
 
   const pick = async (file?: Blob) => {
@@ -88,7 +92,7 @@ export function Notes({ simulated, value, onChange, getTalk, busy, onWrite }: Pr
         <h2>Say what worries you</h2>
         <div className="say">
           <textarea aria-label="What worries you" rows={7} value={value.words} readOnly={listening}
-            placeholder="The dirt pile is too close to the edge. Keep everything two feet back…"
+            placeholder={listening ? undefined : "The dirt pile is too close to the edge. Keep everything two feet back…"}
             onChange={(event) => set({ words: event.target.value })} />
           {canListen && (
             <button ref={mic.meter as never} className="mic mic-side" data-state={mic.state} disabled={mic.state === "opening" || mic.state === "finishing"}
@@ -96,6 +100,7 @@ export function Notes({ simulated, value, onChange, getTalk, busy, onWrite }: Pr
                 if (listening) return mic.finish();
                 setError(undefined);
                 before.current = simulated && value.words === EXAMPLE_WORDS ? "" : value.words.trim();
+                set({ words: before.current });
                 void mic.start();
               }}>
               <span className="mic-disc">
