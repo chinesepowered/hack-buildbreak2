@@ -5,9 +5,11 @@ import type { CheckResult, Lang, Point, Question, Span, Why } from "./types";
  * Decides whether a spoken answer covers the facts it has to cover. The whole rule in plain words:
  *
  * 1. Every fact has a list of phrases that count. The answer needs one for each fact.
- * 2. Saying no to a fact doesn't count. "I don't have to get out" isn't getting out.
- * 3. Amounts are compared as numbers, and a limit only works one way. "Less than two feet" and
- *    "one or two feet" aren't "at least two feet". "Never less than two feet" is.
+ * 2. Saying no to a fact doesn't count, and neither does a maybe. "I don't have to get out", "if I
+ *    get out" and "get out or tell him" aren't getting out.
+ * 3. Amounts are compared as numbers, and a limit only works one way. "Less than two feet", "one or
+ *    two feet" and "two feet, but one will do" aren't "at least two feet". "Never less than two
+ *    feet" is.
  * 4. Where the talk says the order matters, the facts have to come in that order.
  * 5. A correction replaces what was said before it. "Two feet. No, one foot."
  * 6. A question can have phrases that rule an answer out, whatever else it says.
@@ -25,7 +27,7 @@ export function checkAnswer(
   const actions = found.flat().filter((match) => match.why === null).map(startOf);
   const when = (match: Match) => answer.when(startOf(match), endOf(match), actions);
 
-  const hits: CheckResult["hits"] = [];
+  const chosen: (Match | undefined)[] = [];
   const missed: CheckResult["missed"] = [];
   // Backwards, so "I tell him, get out, and tell him again" can still use the second "tell him".
   let before = Infinity;
@@ -33,9 +35,9 @@ export function checkAnswer(
     const counts = found[i].filter((match) => match.why === null);
     const inTime = counts.filter((match) => when(match) < before).sort((a, b) => when(b) - when(a));
     const best = question.inOrder ? inTime[0] : counts[0];
+    chosen[i] = best;
     if (best) {
       if (question.inOrder) before = when(best);
-      hits.unshift({ point: question.points[i].id, spans: answer.spans(best) });
     } else {
       const near = counts[0] ?? found[i].find((match) => match.why === "limit") ?? found[i][0];
       missed.unshift({
@@ -45,6 +47,17 @@ export function checkAnswer(
       });
     }
   }
+
+  const hits: CheckResult["hits"] = [];
+  const said = chosen.filter((match) => match !== undefined);
+  question.points.forEach(({ id: point }, i) => {
+    const match = chosen[i];
+    if (!match) return;
+    // "Get out, or tell him first?" is a choice between two facts, not both of them.
+    const guessed = said.some((other) => other !== match && answer.isChoice(endOf(other), startOf(match)));
+    if (guessed) missed.push({ point, why: "maybe", spans: answer.spans(match) });
+    else hits.push({ point, spans: answer.spans(match) });
+  });
 
   const ruledOut = (question.refuse ?? [])
     .flatMap((phrase) => findPhrase(answer, parsePhrase(phrase, lang), true))
@@ -116,9 +129,9 @@ function findPhrase(answer: Answer, phrase: Phrase, ruling = false): Match[] {
     }
     if (!parts.length || parts.length < phrase.terms.length) continue;
     const last = parts[parts.length - 1];
-    const saysNoItself = parts.some(([a, b]) => answer.has(["no", "noAfter", "notNo"], a, b));
-    const denied = !saysNoItself && answer.isDenied(i, last[0], last[1], ruling);
-    matches.push({ parts, why: denied || answer.isTakenBack(i) ? "denied" : null });
+    const saysNoItself = parts.some(([a, b]) => answer.has(["no", "noAfter", "noNo", "notNo"], a, b));
+    const denied = (!saysNoItself && answer.isDenied(i, last[0], last[1], ruling)) || answer.isTakenBack(i);
+    matches.push({ parts, why: denied ? "denied" : answer.isMaybe(i) ? "maybe" : null });
   }
   return matches;
 }
@@ -129,47 +142,49 @@ function findPhrase(answer: Answer, phrase: Phrase, ruling = false): Match[] {
 function findAmounts(answer: Answer, amounts: Amount[], limit: Point["limit"]): Match[] {
   if (!amounts.length) return [];
   const { said, words } = answer;
-  const groups = readNumbers(said, words);
-  const unitEnd = (from: number, value?: number) => {
-    for (const amount of amounts) {
-      if (value !== undefined && amount.value !== value) continue;
-      const end = answer.wordsAt(from, [amount.unit]);
-      if (end !== null && !said[from].gap) return { end, amount };
-    }
-    return null;
+  const units = [...new Map(amounts.map(({ unit }) => [unit.join(" "), unit])).values()].sort((a, b) => b.length - a.length);
+  const wanted = (unit: string[]) => amounts.filter((amount) => amount.unit.join(" ") === unit.join(" ")).map((amount) => amount.value);
+  const isSafe = (value: number, unit: string[]) =>
+    limit === "min" ? value >= Math.min(...wanted(unit)) : limit === "max" ? value <= Math.max(...wanted(unit)) : wanted(unit).includes(value);
+
+  /** Every number in the answer, with the unit it counts if that is one of ours. */
+  const groups = readNumbers(said, words).map(({ values, start, end }) => {
+    const behind = end < said.length && !said[end].gap ? units.find((unit) => answer.wordsAt(end, [unit]) !== null) : undefined;
+    if (behind) return { values, start, end: answer.wordsAt(end, [behind])!, unit: behind };
+    // "Фута два" is about two feet.
+    const ahead = words.unitFirst && !said[start].gap ? units.find((unit) => start >= unit.length && answer.wordsAt(start - unit.length, [unit]) !== null) : undefined;
+    return { values, start: ahead ? start - ahead.length : start, end, unit: ahead };
+  });
+  type Group = (typeof groups)[number];
+
+  /** "Two feet OR three", "one OR two feet": a number without a unit that belongs to the one next to it. */
+  const joined = (a: Group, b: Group) =>
+    b.start - a.end <= 3 && b.start > a.end && words.or.has(said[b.start - 1].norm) && !said.slice(a.end + 1, b.start + 1).some((token) => token.gap);
+  /** A smaller amount, said as if it were fine too: "but ONE will do". */
+  const disagrees = (other: Group, accepted: Group) => {
+    const unit = other.unit ??
+      (joined(other, accepted) || joined(accepted, other) || answer.isEnough(other.end) ? accepted.unit : undefined);
+    return unit !== undefined && !other.values.every((value) => isSafe(value, unit)) &&
+      !answer.isTakenBack(other.start) && !answer.isMaybe(other.start) && !answer.isDismissed(other.start, other.end);
   };
-  const joins = (i: number) => i >= 0 && i < said.length && words.or.has(said[i].norm);
 
-  return groups.flatMap((group, g) => {
-    const accepted = group.values.flatMap((value) => unitEnd(group.end, value) ?? [])[0];
-    if (!accepted) return [];
-    const { amount, end } = accepted;
-    const units = amounts.filter((other) => other.value === amount.value).map((other) => other.unit);
-    const safe = (value: number) =>
-      limit === "min" ? value >= amount.value : limit === "max" ? value <= amount.value : value === amount.value;
+  return groups.flatMap((group): Match[] => {
+    const { unit, start, end, values } = group;
+    if (!unit || !values.some((value) => wanted(unit).includes(value))) return [];
+    const [less, more, lessBehind, moreBehind] = ["under", "over", "underBehind", "overBehind"] as const;
+    const previous = groups.findLast((other) => other.end <= start)?.end;
+    const wrongWay = limit !== undefined &&
+      (limit === "min" ? answer.isLimited(start, end, previous, less, lessBehind) : answer.isLimited(start, end, previous, more, moreBehind));
+    const saysNo = answer.has(["no", "noAfter", "noNo"], answer.thoughtStart(start), answer.thoughtEnd(end));
 
-    // "One foot or two feet", "two feet or three": the other amount has to be fine too.
-    const others = [groups[g - 1], groups[g + 1]].filter((other, side) => {
-      if (!other) return false;
-      const [from, to] = side === 0 ? [other.end, group.start] : [end, other.start];
-      return to - from <= (side === 0 ? 3 : 1) && joins(to - 1) && !said.slice(from + 1, to + 1).some((token) => token.gap);
-    });
-    const guessing = !group.values.every(safe) || others.some((other) => {
-      if (other.values.some((value) => unitEnd(other.end, value))) return false;
-      const same = joins(other.end) || other.end >= said.length || said[other.end].gap > 0 ||
-        units.some((unit) => answer.wordsAt(other.end, [unit]) !== null);
-      return !same || !other.values.every(safe);
-    });
-
-    const wrongWay = limit && (limit === "min" ? answer.isLimited(group.start, end, "under", "underBehind") : answer.isLimited(group.start, end, "over", "overBehind"));
-    const from = answer.thoughtStart(group.start);
-    const saysNo = answer.has(["no", "noAfter"], from, answer.thoughtEnd(end));
-    const denied = answer.isDenied(group.start, group.start, end);
     let why: Match["why"] = null;
-    if (guessing || (wrongWay && !saysNo)) why = "limit";
-    else if (!wrongWay && denied) why = limit && answer.isLimited(group.start, end, limit === "min" ? "over" : "under") ? "limit" : "denied";
-    if (answer.isTakenBack(group.start)) why = "denied";
-    return [{ parts: [[group.start, end]], why }];
+    if (!values.every((value) => isSafe(value, unit)) || (wrongWay && !saysNo)) why = "limit";
+    else if (groups.some((other) => other !== group && disagrees(other, group))) why = "limit";
+    else if (!wrongWay && answer.isDenied(start, start, end)) why = limit && answer.isLimited(start, end, previous, limit === "min" ? more : less) ? "limit" : "denied";
+    else if (limit !== undefined && answer.isTooMuch(end)) why = "denied";
+    else if (answer.isMaybe(start)) why = "maybe";
+    if (answer.isTakenBack(start)) why = "denied";
+    return [{ parts: [[start, end]], why }];
   });
 }
 
@@ -184,7 +199,9 @@ function readNumbers(said: Heard[], words: Dictionary) {
     const group = { values: [number.value], start: i, end: number.next };
     for (;;) {
       const at = group.end;
-      if (at >= said.length || said[at].gap) break;
+      if (at >= said.length || said[at].gap > 1) break;
+      // "Two, three feet"
+      if (said[at].gap === 1 && (words.or.has(said[at].norm) || !readNumber(said, at, words))) break;
       number = readNumber(said, at, words) ??
         (words.or.has(said[at].norm) && at + 1 < said.length && !said[at + 1].gap ? readNumber(said, at + 1, words) : null);
       if (!number) break;
@@ -258,12 +275,18 @@ function numberValue(norm: string, words: Dictionary): number | null {
 // ---------------------------------------------------------------------------------------------
 // The answer, with everything that changes what its words mean
 
-type Kind = "no" | "noAfter" | "notNo" | "next" | "after" | "before" | "beforeBehind" | "first" | "under" | "underBehind" | "over" | "overBehind" | "about" | "takeBack";
+const MARKS = [
+  "no", "noAfter", "noNo", "notNo", "next", "after", "afterBehind", "before", "beforeBehind", "first", "under", "underBehind",
+  "over", "overBehind", "about", "tooMuch", "tooLittle", "enough", "if", "seen", "either", "takeBack",
+] as const;
+type Kind = (typeof MARKS)[number];
 type Mark = { kinds: Set<Kind>; start: number; end: number };
 type Answer = ReturnType<typeof listen>;
 
 /** How many words can stand between "before" and the action it belongs to: "before I get out". */
 const REACH = 2;
+/** The same for "if": "if the boss gets out". Characters in Mandarin. */
+const IF_REACH = (lang: Lang) => (lang === "zh" ? 8 : 3);
 
 function listen(transcript: string, lang: Lang) {
   const words = dictionary(lang);
@@ -281,12 +304,11 @@ function listen(transcript: string, lang: Lang) {
 
   const marks: Mark[] = [];
   for (let i = 0; i < said.length; ) {
-    let best: Dictionary["marks"][number] | null = null;
-    for (const mark of words.marks) {
-      if (mark.row.length > (best?.row.length ?? 0) && rowAt(i, mark.row, lang === "ru")) best = mark;
-    }
-    if (best) marks.push({ kinds: best.kinds, start: i, end: i + best.row.length });
-    i += best?.row.length ?? 1;
+    const here = words.marks.filter((mark) => rowAt(i, mark.row, lang === "ru"));
+    const length = Math.max(1, ...here.map((mark) => mark.row.length));
+    const kinds = new Set(here.filter((mark) => mark.row.length === length).flatMap((mark) => [...mark.kinds]));
+    if (kinds.size) marks.push({ kinds, start: i, end: i + length });
+    i += length;
   }
   const has = (kinds: Kind[], from: number, to: number) =>
     marks.some((mark) => mark.start >= from && mark.end <= to && kinds.some((kind) => mark.kinds.has(kind)));
@@ -309,10 +331,16 @@ function listen(transcript: string, lang: Lang) {
   said.forEach((token, i) => (i === 0 || token.gap ? pieces.push([i, i + 1]) : (pieces[pieces.length - 1][1] = i + 1)));
   const isMark = ([from, to]: [number, number], kind: Kind) =>
     marks.some((mark) => mark.start === from && mark.end === to && mark.kinds.has(kind));
+  /** The piece after the ones that only say "no" or "sorry, no", starting at piece `p`. */
+  const afterTakeBack = (p: number) => {
+    const mark = marks.find((m) => m.start === pieces[p][0] && m.kinds.has("takeBack"));
+    const last = mark ? pieces.findIndex(([, to]) => to === mark.end) : -1;
+    return last < 0 || said[pieces[last][1] - 1].asked ? p : last + 1;
+  };
   const takenBack = pieces.map((_, p) => {
     let next = p + 1;
-    while (next < pieces.length - 1 && isMark(pieces[next], "takeBack") && !said[pieces[next][1] - 1].asked) next++;
-    return next > p + 1 && !isMark(pieces[p], "takeBack");
+    while (next < pieces.length && afterTakeBack(next) > next) next = afterTakeBack(next);
+    return next > p + 1 && next < pieces.length && afterTakeBack(p) === p;
   });
 
   return {
@@ -330,14 +358,38 @@ function listen(transcript: string, lang: Lang) {
     spans: (match: Match): Span[] => match.parts.map(([from, to]) => ({ start: said[from].start, end: said[to - 1].end })),
 
     /** Is there a no in the same thought? For words that rule an answer out, "I don't wait" is a no too. */
-    isDenied: (first: number, last: number, end: number, ruling = false) =>
-      has(ruling ? ["no", "notNo"] : ["no"], thoughtStart(first), last) || has(["noAfter"], end, thoughtEnd(end)),
+    isDenied(first: number, last: number, end: number, ruling = false): boolean {
+      const ahead = has(ruling ? ["no", "noNo", "noAfter", "notNo"] : ["no", "noNo", "noAfter"], thoughtStart(first), last);
+      const behind = has(["noNo"], end, thoughtEnd(end));
+      return ahead !== behind || has(["noAfter"], end, thoughtEnd(end));
+    },
+    /** Only a condition, so not a promise: "if I get out". "If I see that I get out" is one. */
+    isMaybe(start: number): boolean {
+      if (lang === "ko" && thoughtEnd(start + 1) < said.length && /면$/.test(said[thoughtEnd(start + 1) - 1].norm)) return true;
+      const mark = marks.findLast((m) => m.kinds.has("if") && m.start >= thoughtStart(start) && m.end <= start);
+      return mark !== undefined && start - mark.end <= IF_REACH(lang) && !has(["seen"], mark.end, start);
+    },
+    /** Does an "or" join what ends at `from` to the fact that starts at `to`? */
+    isChoice(from: number, to: number): boolean {
+      if (from > to) return false;
+      if (lang === "ko" && to - from <= REACH && said[from - 1].norm.endsWith("거나")) return true;
+      const mark = marks.findLast((m) => m.kinds.has("either") && m.start >= from && m.end <= to);
+      return mark !== undefined && to - mark.end <= REACH && !said.slice(mark.end, to + 1).some((token) => token.gap);
+    },
+    /** "Three feet is too high." */
+    isTooMuch: (end: number) => has(["tooMuch"], end, Math.min(thoughtEnd(end), end + REACH + 3)),
+    /** "One's plenty." */
+    isEnough: (end: number) => has(["enough"], end, Math.min(thoughtEnd(end), end + REACH + 1)),
+    /** "One foot isn't enough", "one foot is too close". */
+    isDismissed: (start: number, end: number) => has(["no", "noAfter", "noNo", "tooLittle"], thoughtStart(start), thoughtEnd(end)),
     isTakenBack: (i: number) => takenBack[pieces.findIndex(([from, to]) => i >= from && i < to)],
 
-    /** Is the amount at [start, end) turned into a maximum (or a minimum)? */
-    isLimited(start: number, end: number, ahead: Kind, behind?: Kind): boolean {
+    /** Is the amount at [start, end) turned into a maximum (or a minimum)? `previous` is where the amount before it ends. */
+    isLimited(start: number, end: number, previous: number | undefined, ahead: Kind, behind?: Kind): boolean {
       let at = start;
       for (let mark = marks.find((m) => m.end === at); mark && said[at].gap < 2; mark = marks.find((m) => m.end === at)) {
+        // "One foot isn't enough, two feet": the first half is about the one foot.
+        if (mark.start === previous && said[at].gap) break;
         if (mark.kinds.has(ahead)) return true;
         if (!mark.kinds.has("about")) break;
         at = mark.start;
@@ -358,9 +410,10 @@ function listen(transcript: string, lang: Lang) {
       const lead = marks.findLast((mark) => mark.start >= from && mark.end <= start && start - mark.end <= REACH &&
         (mark.kinds.has("after") || mark.kinds.has("before") || mark.kinds.has("first")) &&
         !actions.some((action) => action >= mark.end && action < start));
-      const tail = marks.find((mark) => mark.start === end && !said[end].gap && (mark.kinds.has("beforeBehind") || mark.kinds.has("first")));
+      const tail = marks.find((mark) => mark.start === end && !said[end].gap &&
+        (mark.kinds.has("beforeBehind") || mark.kinds.has("afterBehind") || mark.kinds.has("first")));
       if (tail?.kinds.has("beforeBehind") || lead?.kinds.has("before")) return start + far;
-      if (lead?.kinds.has("after")) return start - 2 * far;
+      if (tail?.kinds.has("afterBehind") || lead?.kinds.has("after")) return start - 2 * far;
       return lead || tail ? start - far : start;
     },
   };
@@ -368,8 +421,6 @@ function listen(transcript: string, lang: Lang) {
 
 // ---------------------------------------------------------------------------------------------
 // Word lists, prepared once per language
-
-const MARKS: Kind[] = ["no", "noAfter", "notNo", "next", "after", "before", "beforeBehind", "first", "under", "underBehind", "over", "overBehind", "about", "takeBack"];
 
 type Dictionary = {
   marks: { row: string[]; kinds: Set<Kind> }[];
@@ -381,6 +432,7 @@ type Dictionary = {
   article: Set<string>;
   filler: Set<string>;
   fourTwenties: boolean;
+  unitFirst: boolean;
 };
 const dictionaries = new Map<Lang, Dictionary>();
 
@@ -408,6 +460,7 @@ function dictionary(lang: Lang): Dictionary {
     article: set(words.article),
     filler: set(words.filler),
     fourTwenties: lang === "fr",
+    unitFirst: words.unitFirst ?? false,
   };
   // "육십", "이십사": Korean writes a whole number as one word.
   if (lang === "ko") {

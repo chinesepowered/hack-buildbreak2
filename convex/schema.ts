@@ -126,7 +126,7 @@ export default defineSchema({
     missed: v.array(v.object({
       point: v.string(),
       en: v.string(),
-      why: v.union(v.literal("unsaid"), v.literal("denied"), v.literal("limit"), v.literal("order")),
+      why: v.union(v.literal("unsaid"), v.literal("denied"), v.literal("maybe"), v.literal("limit"), v.literal("order")),
       spans: v.array(span),
     })),
     ruledOut: v.array(span),

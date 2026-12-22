@@ -4,6 +4,7 @@ import type { Span, Why } from "../../shared/types";
 const REASONS: Record<Why, string> = {
   unsaid: "",
   denied: "said no to it",
+  maybe: "only as a maybe",
   limit: "got the limit wrong",
   order: "in the wrong order",
 };

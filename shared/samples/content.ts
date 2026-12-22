@@ -31,29 +31,29 @@ export type Sample = {
  */
 const TELL: PerLang<string[]> = {
   en: [
-    "tell|tells|telling|told|call|calls|calling|called|notify|notifies|inform|informs|alert|alerts|warn|warns|radio|contact|text|ask|find|let|lets|show|go to|go get|go find|get my|get the|talk to|talk with|speak to|speak with|yell for|shout for|run to|say it to + supervisor|supervisors|foreman|foremen|boss|bosses|manager|superintendent|super|lead|leader|competent person|safety officer|safety manager|person in charge",
+    "tell|tells|telling|told|call|calls|calling|called|notify|notifies|inform|informs|alert|alerts|warn|warns|radio|contact|text|ask|find|let|lets|show|go to|go get|go find|get my|get the|talk to|talk with|speak to|speak with|yell for|yell to|shout for|holler for|run to|say it to + supervisor|supervisors|foreman|foremen|boss|bosses|manager|superintendent|super|lead|leader|competent person|safety officer|safety manager|person in charge",
     "report*", "notify", "call it in",
     "tell someone|tell somebody|tell everyone|tell everybody|tell them|tell him|tell her|tell you",
     "let someone know|let somebody know|let everyone know|let them know|let him know|let her know|let you know",
     "warn everyone|warn everybody|warn the others|warn the crew|come find you|come get you|sound the alarm|raise the alarm",
   ],
   es: [
-    "digo|decir*|dile|dígale|cuento|contar*|hablo|hablar*|llamo|llamar*|llame|llámele|busco|buscar*|aviso|avisar*|avise|avisa|avísele|pregunto|preguntar*|enseño|enseñar*|muestro|mostrar*|grito|gritar*|marco|marcar*|voy|ir|corro + al|a mi|a su|a la|a el|con el|con mi|con la|con su + supervisor*|jefe|jefa|capataz|encargado|encargada|mayordomo|patrón|patrona|persona competente|ingeniero|líder|foreman|boss|manager",
+    "digo|decir*|dile|dígale|cuento|contar*|hablo|hablar*|llamo|llamar*|llame|llámele|busco|buscar*|aviso|avisar*|avise|avisa|avísele|pregunto|preguntar*|enseño|enseñar*|muestro|mostrar*|grito|gritar*|marco|marcar*|voy|ir|corro + al|a mi|a su|a la|a el|con el|con mi|con la|con su + supervisor*|jefe|jefa|capataz|encargado|encargada|mayordomo|patrón|patrona|persona competente|responsable|sobrestante|maestro de obra|ingeniero|líder|foreman|boss|manager",
     "digo|aviso|llamo|busco|avisamos + supervisor*|jefe|jefa|capataz|encargado|encargada|mayordomo|patrón|foreman|boss",
-    "aviso|avisar*|avisamos|avisando|reporto|report*|informo|informar*|notifico|notificar*|comunico|comunicar*",
-    "le digo|les digo|le cuento|le hablo|le llamo|lo llamo|la llamo|le marco|decirle|decirles|dar parte|doy parte",
+    "aviso|avisa|avisar*|avisamos|avisando|report*|informo|informa|informar*|notifico|notifica|notificar*|comunico|comunica|comunicar*",
+    "le digo|les digo|se lo digo|le cuento|le hablo|le llamo|lo llamo|la llamo|le marco|decirle|decirles|dar parte|doy parte",
   ],
   pt: [
     "digo|dizer*|conto|contar*|falo|falar*|fale|fala|chamo|chamar*|chame|chama|procuro|procurar*|ligo|ligar*|aviso|avisar*|avise|avisa|mostro|mostrar*|pergunto|perguntar*|grito|gritar*|vou até|vou no|corro até + supervisor*|chefe|chefia|encarregado|encarregada|mestre|pessoa competente|gerente|líder|responsável|patrão|engenheiro|técnico|foreman|boss|manager",
-    "aviso|avisar*|avisamos|avisando|reporto|report*|relato|relat*|informo|informar*|notifico|notificar*|comunico|comunicar*",
-    "falo pra ele|falo com ele|digo pra ele|falo para ele",
+    "aviso|avisa|avisar*|avisamos|avisando|report*|relat*|informo|informa|informar*|notifico|notifica|notificar*|comunico|comunica|comunicar*",
+    "falo pra ele|falo com ele|digo pra ele|falo para ele|fala com ele|chama ele",
   ],
   vi: [
-    "báo|báo cáo|báo tin|thông báo|gọi|kêu|nói|nói với|nói cho|nói lại|tìm|kiếm|gặp|hỏi|cho + giám sát|sếp|quản lý|đốc công|người có thẩm quyền|người phụ trách|chủ|cai|trưởng nhóm|tổ trưởng|đội trưởng|chỉ huy|kỹ sư|foreman|supervisor|boss|manager",
+    "báo|báo cáo|báo tin|thông báo|gọi|kêu|nói|nói với|nói cho|nói lại|tìm|kiếm|gặp|hỏi|cho + giám sát|sếp|quản lý|đốc công|người có thẩm quyền|người phụ trách|chủ|cai|thầu|trưởng nhóm|tổ trưởng|đội trưởng|chỉ huy|kỹ sư|foreman|supervisor|boss|manager",
     "báo ngay|báo liền|báo lại|báo cáo|đi báo|rồi báo|và báo|sau đó báo|tôi báo|em báo|mình báo|phải báo|báo cho mọi người",
   ],
   zh: [
-    "告诉|通知|报告|汇报|跟|找|叫|喊|向|给|和|让|联系|请 + 主管|工头|老板|领班|班长|负责人|经理|上级|领导|安全员|工长|监工",
+    "告诉|通知|报告|汇报|跟|找|叫|喊|向|给|和|让|联系|请 + 主管|工头|老板|领班|班长|组长|负责人|负责的人|管事的|带班的|头儿|经理|上级|领导|安全员|工长|监工|师傅",
     "上报|报告|汇报|告诉他|通知他|跟他说|告诉上面|告诉大家|通知大家",
   ],
 };
@@ -143,6 +143,13 @@ export const TRENCH: Sample = {
         vi: "Khoảng một feet.",
         zh: "大概一英尺。",
       },
+      refuse: {
+        en: ["feet deep|foot deep|my feet|my two feet", "right at the edge|right on the edge|right next to the edge"],
+        es: ["de fondo|de hondo|de profundidad|mis dos pies|mis pies", "en la mera orilla|en el mero borde|junto al borde"],
+        pt: ["de fundo|de profundidade|meus pés|meus dois pés", "bem na beira"],
+        vi: ["feet sâu|sâu hai|sâu 2|bàn chân", "sát mép|ngay mép"],
+        zh: ["英尺深|深两|深2", "边上就行|随便放"],
+      },
       points: [
         {
           id: "two-feet",
@@ -191,19 +198,39 @@ export const TRENCH: Sample = {
       inOrder: true,
       refuse: {
         en: [
-          "keep working|keep digging|keep going|keep on working|keep on digging|continue working|continue digging|finish digging|finish working|finish my|finish the|finish what|finish this|finish up|finish first",
-          "stay in|stay there|stay put|stay inside|stay down|wait inside|wait in the|wait and see", "get out my phone|get out my cell",
+          "keep working|keep digging|keep going|keep on working|keep on digging|continue working|continue digging|finish*",
+          "stay in|stay there|stay put|stay inside|stay down|wait inside|wait in the|wait and see",
+          "if|when + bigger|worse|is big|is bad|is serious|is deep|gets bad|looks bad|looks serious",
+          "grab|get|take|pick up|bring|save|collect + tools|gear|stuff|equipment", "get out my phone|get out my cell|get out the phone|get out the tape|get out the shovel",
+          "i fill|i patch|i cover|i fix|fix it myself",
+          "if|when|once|until|unless + he|she|they|boss|supervisor|foreman|manager|someone|somebody + says|say|tells|tell|asks|ask|orders|yells",
         ],
         es: [
-          "sigo trabajando|seguir trabajando|sigo cavando|seguir cavando|sigo excavando|sigo con mi|termino de|terminar de|termino mi|termino el|termino la|termino lo|terminar mi|terminar el|acabo de cavar|acabo mi",
-          "me quedo ahí|me quedo adentro|me quedo dentro|me quedo en la zanja|me quedo quieto|me quedo trabajando|espero adentro", "den el aviso|dan el aviso",
+          "sigo|le sigo|seguir trabajando|seguir cavando|seguirle|termino|terminar*|acabo de cavar|acabo mi|acabo el|acabo la|acabo lo|acabo y",
+          "me quedo ahí|me quedo adentro|me quedo dentro|me quedo en la zanja|me quedo quieto|me quedo trabajando|espero adentro|espero a ver",
+          "si|cuando + más grande|es grande|está grande|fuera grande|peor|crece|creciera|empeora|se ve mal|se ve feo|se ve fea|se pone feo",
+          "agarro|recojo|saco|junto|guardo|levanto|traigo|busco + herramienta*|fierros|mis cosas|mis tiliches|equipo|material",
+          "la tapo|la relleno|la arreglo|le echo tierra",
+          "den el aviso|dan el aviso", "si|cuando|hasta que + dice|dicen|diga|digan|avisan|avisen|manda|mandan|manden|ordena|ordenan|ordenen",
         ],
         pt: [
-          "continuo trabalhando|continuar trabalhando|continuo cavando|continuar cavando|continuo o serviço|continuo meu|termino de|terminar de|termino o|termino meu|terminar o|terminar meu|acabo o|acabo meu",
-          "fico lá|fico aí|fico ali|fico dentro|fico na vala|fico parado|fico trabalhando|espero dentro", "quando|se + supervisor*|chefe|encarregado|mestre + avisar|mandar|disser|falar|liberar|autorizar",
+          "continuo|continuar*|sigo trabalhando|sigo cavando|sigo com|termino|terminar*|acabo de cavar|acabo o|acabo a|acabo meu",
+          "fico lá|fico aí|fico ali|fico dentro|fico na vala|fico parado|fico trabalhando|espero dentro",
+          "se|quando + maior|for grande|estiver grande|está grande|é grande|pior|piorar|aumentar|crescer|ficar feio",
+          "pego|recolho|tiro|junto|guardo|busco|levo + ferramenta*|minhas coisas|equipamento|material", "tapo a|tapo ela|conserto a|arrumo a",
+          "quando|se|até + mandar|mandarem|disser|disserem|avisarem|falarem|pedirem|liberar|liberarem|autorizar|autorizarem",
+          "quando|se|até + supervisor*|chefe|encarregado|mestre + avisar|falar|pedir",
         ],
-        vi: ["làm tiếp|tiếp tục làm|tiếp tục đào|đào tiếp|làm cho xong|làm xong|đào xong|xong việc", "ở lại|đứng yên|ở yên|ở dưới đó|ngồi yên"],
-        zh: ["继续干|继续挖|继续工作|继续做|干完|做完|挖完", "待在里面|待在那|待在沟|留在里面|留在沟|站着不动"],
+        vi: [
+          "làm tiếp|tiếp tục làm|tiếp tục đào|tiếp tục công việc|đào tiếp|làm cho xong|làm xong|đào xong|xong việc", "ở lại|đứng yên|ở yên|ở dưới đó|ngồi yên|chờ xem",
+          "nếu|khi|khi nào + lớn hơn|lớn quá|to hơn|to quá|nặng hơn|nghiêm trọng|lan rộng", "nếu lớn|nếu to|nếu nặng", "lấy|gom|dọn|cất|mang + đồ|đồ nghề|dụng cụ|máy", "tự trám|tự lấp",
+          "nếu|khi|khi nào|chờ|đợi + sếp|giám sát|quản lý|đốc công|người ta|họ|ai + bảo|kêu|nói|yêu cầu|cho phép",
+        ],
+        zh: [
+          "继续|接着干|接着挖|干完|做完|挖完|弄完", "待在里面|待在那|待在沟|留在里面|留在沟|站着不动|再看看",
+          "如果|要是|等 + 大了|变大|更大|很大|太大|严重|厉害", "把|拿|收|收拾 + 工具|东西|设备|材料", "自己填|自己补|自己堵", "裂缝出来了",
+          "如果|要是|等 + 主管|工头|老板|领班|领导|他|他们|有人|上面 + 说|叫|让|通知|喊",
+        ],
       },
       points: [
         {
@@ -211,19 +238,22 @@ export const TRENCH: Sample = {
           label: { en: "Get out first", es: "Salir primero", pt: "Sair primeiro", vi: "Ra ngoài trước", zh: "先出来" },
           accept: {
             en: [
-              "get out|gets out|getting out|got out|climb out|crawl out|jump out|step out|come out|go out|run out|back out|head out|walk out|move out",
+              "get out|gets out|getting out|got out|climb out|climbing out|crawl out|jump out|hop out|step out|come out|go out|going out|run out|running out|back out|head out|walk out|move out|clear out|bail out",
+              "get the heck out|get the hell out|get my butt out|get my ass out|get outta|out of that|out of this",
               "get everyone out|get everybody out|get the crew out|get my crew out|get myself out|get us out|get people out",
-              "exit", "evacuat*", "run away", "get away from",
+              "exit", "evacuat*", "run away", "get away from", "i'm out|i am out|we're out|we are out|everyone's out|everybody's out|everyone is out|everybody is out",
               "out of the trench|out of the hole|out of the ditch|out of there",
-              "leave the trench|leave the hole|leave the ditch|leave the area|leave right away|leave immediately|leave first|leave now|leave quickly",
+              "leave the trench|leave the hole|leave the ditch|leave the area|leave that trench|leave right away|leave immediately|leave first|leave now|leave quickly",
+              "leaving the trench|leaving the hole|leaving the ditch|leaving the area|leaving right away|leaving immediately|leaving first|leaving now",
               "up the ladder", "climb up", "climb the ladder",
             ],
             es: [
-              "salgo|salga|salgan|salgamos|salimos|salí|saliendo|salir*|salte|sálgase|sal de ahí|sal de la zanja", "fuera|afuera",
-              "evacu*", "me subo|subo la escalera|subo por la escalera|trepo la escalera", "abandono la zanja|dejo la zanja|me retiro|me quito de ahí|me voy de ahí",
+              "salgo|sale|salga|salgan|salgamos|salimos|salí|saliendo|salir*|saldr*|salte|sálgase|sal de ahí|sal de la zanja", "fuera|afuera",
+              "evacu*", "me subo|subo la escalera|subo por la escalera|trepo la escalera|para arriba|pa arriba",
+              "abandono la zanja|dejo la zanja|me retiro|me quito de ahí|me voy de ahí|me pelo|me largo",
             ],
             pt: [
-              "saio|saímos|saia|saiam|saindo|sair*|sai da vala|sai dali", "pra fora|para fora|fora da vala|caio fora",
+              "saio|sai|saímos|saia|saiam|saindo|sair*", "pra fora|para fora|fora da vala|caio fora|cai fora",
               "evacu*", "subo a escada|subo pela escada|subir a escada|subir pela escada", "abandono a vala|deixo a vala|me retiro",
             ],
             vi: [
@@ -331,11 +361,11 @@ export const LADDER: Sample = {
         zh: "跟平台一样高。",
       },
       refuse: {
-        en: ["below|under|short of + landing|floor|platform|top"],
-        es: ["debajo del|por debajo|abajo del|más abajo|antes del"],
-        pt: ["abaixo do|abaixo da|embaixo do|por baixo|mais baixo|antes do"],
-        vi: ["dưới sàn|thấp hơn|bên dưới|phía dưới"],
-        zh: ["低于|下面|以下|平台低|比平台矮"],
+        en: ["below|under|short of + landing|floor|platform|top", "from the wall|off the wall|away from the wall|from the base"],
+        es: ["debajo del|por debajo|abajo del|más abajo|antes del", "de la pared|del muro|de la base"],
+        pt: ["abaixo do|abaixo da|embaixo do|por baixo|mais baixo|antes do", "da parede|do muro|da base"],
+        vi: ["dưới sàn|thấp hơn|bên dưới|phía dưới", "cách tường|từ tường|chân thang"],
+        zh: ["低于|下面|以下|平台低|比平台矮", "离墙|距墙|距离墙|梯子脚|梯脚"],
       },
       points: [
         {
@@ -380,20 +410,24 @@ export const LADDER: Sample = {
         en: [
           "skip that|skip the|skip it|skip over|step over|jump over|avoid that rung|avoid the rung|avoid the broken|around it",
           "carefully|careful + use|climb|go up", "use it careful*|climb careful*|climb it careful*|go careful*|use it anyway|use it slow*|climb slow*|keep using|keep climbing|hold on tight",
+          "use it for now|use it until|use it one|one more time|just this once|in the meantime|use this one|use that one",
+          "the one above|the one below|the next rung|next one up|the other rungs|another rung",
           "tape it|tie it|fix it myself|i fix it|i'll fix it|repair it myself",
         ],
         es: [
-          "me salto|saltarme|saltar ese|brinco|brincar*|paso por encima|evito ese|evitar ese|piso los otros|piso el otro",
+          "me salto|saltarme|saltar ese|brinco|brincar*|paso por encima|evito ese|evitar ese|piso los otros|piso el otro", "piso|uso|agarro|paso al + el de arriba|el de abajo|el siguiente|el que sigue|de arriba|siguiente",
           "uso|subo|usarla|subir|voy + con cuidado|despacio|despacito", "sigo usando|sigo usándola|la sigo usando|sigo subiendo",
+          "uso esa|uso ésa|uso esta|uso ésta|la uso así|la uso igual|la uso mientras|la uso hasta|la uso por|la uso nomás|la uso de todos modos",
           "la amarro|la arreglo|arreglarla yo|le pongo cinta|le pongo tape",
         ],
         pt: [
-          "pulo|pular|passo por cima|evito esse|evitar esse|piso nos outros|piso no outro",
+          "pulo|pular|passo por cima|evito esse|evitar esse|piso nos outros|piso no outro", "piso|uso|vou|passo + o de cima|no de cima|no de baixo|no próximo|pro próximo",
           "uso|subo|usar|subir|vou + com cuidado|devagar", "continuo usando|continuo subindo|continuar usando",
+          "uso essa|uso esta|uso ela mesmo|uso assim mesmo|uso mesmo assim|uso até|uso enquanto|uso só",
           "passo fita|amarro|conserto ela|eu conserto|eu mesmo conserto",
         ],
-        vi: ["bước qua|nhảy qua|bỏ qua bậc|né bậc|tránh bậc", "dùng|leo|trèo|xài + cẩn thận|từ từ|nhẹ nhàng", "cẩn thận + leo|trèo|dùng", "cứ dùng|vẫn dùng|vẫn leo|cứ leo|dùng tiếp|leo tiếp|tự sửa|cột lại|dán băng keo"],
-        zh: ["跨过|跳过|绕过|避开那", "小心 + 爬|用|上", "慢慢爬|慢慢上|继续用|继续爬|照样用|照样爬|接着用", "自己修|绑一下|用胶带|不用担心|不用怕|没关系|没事"],
+        vi: ["bước qua|nhảy qua|bỏ qua bậc|né bậc|tránh bậc", "dùng|leo|trèo|xài + cẩn thận|từ từ|nhẹ nhàng", "cẩn thận + leo|trèo|dùng", "cứ dùng|vẫn dùng|vẫn leo|cứ leo|dùng tiếp|leo tiếp|tự sửa|cột lại|dán băng keo", "dùng tạm|xài tạm|leo tạm|dùng đỡ|xài đỡ|leo đỡ", "bậc trên|bậc dưới|bậc kế|bậc khác|bậc tiếp theo"],
+        zh: ["跨过|跳过|绕过|避开那", "小心 + 爬|用|上", "慢慢爬|慢慢上|继续用|继续爬|照样用|照样爬|接着用|先用着|先爬着|凑合|将就|暂时用", "踩上面|踩下面|踩别的|踩旁边|上一根|下一根|别的横档", "自己修|绑一下|用胶带|不用担心|不用怕|没关系|没事"],
       },
       points: [
         {
@@ -402,20 +436,24 @@ export const LADDER: Sample = {
           accept: {
             en: [
               "don't|do not|not|won't|never|can't|cannot|wouldn't|shouldn't|nobody|no one|stop + use|uses|using|climb|climbs|climbing|go up|go on|get on|step on|stand on|touch",
-              "stay off|out of service|another ladder|different ladder|new ladder|good ladder|other ladder",
+              "stay off|out of service|out of use|another ladder|different ladder|new ladder|good ladder|other ladder",
+              "grab|get|use|take|find|pick|bring|switch to + another one|a different one|a new one|a good one|the other one",
+              "take it down|throw it away|get rid of it|trash it|lock it out",
             ],
             es: [
-              "no|nunca|nadie|ni|tampoco|jamás|sin|dejo de|dejar de|dejen de|paro de + uso|use|usen|usa|usan|usamos|usar*|utiliz*|subo|suba|suban|sube|subimos|subir*|trepo|trepar*|toco|toquen|pisar*|piso",
-              "otra escalera|escalera nueva|escalera buena|fuera de servicio",
+              "no|nunca|nadie|ni|tampoco|jamás|sin|dejo de|dejar de|dejen de|paro de + uso|use|usen|usa|usan|usamos|usar*|utiliz*|ocup*|agarr*|subo|suba|suban|sube|subimos|subir*|trepo|trepar*|toco|toquen|pisar*|piso",
+              "otra escalera|escalera nueva|escalera buena|fuera de servicio|de servicio|fuera de uso",
+              "agarro|busco|uso|traigo|consigo|pido|tomo|cambio por + otra", "la quito|la retiro|la tiro|la cambio|a la basura",
             ],
             pt: [
               "não|nunca|ninguém|nem|jamais|paro de|parar de|deixo de + uso|use|usem|usa|usam|usamos|usar*|utiliz*|subo|suba|subam|sobe|subimos|subir*|mexo|piso|pisar*",
-              "outra escada|escada nova|escada boa|fora de serviço|fora de uso|isolo|interdit*",
+              "outra escada|escada nova|escada boa|fora de serviço|fora de uso|de uso|isolo|isola|interdit*",
+              "pego|busco|uso|trago|peço|troco por + outra", "troco a escada|troco ela|retiro ela|jogo fora",
             ],
-            vi: ["không|đừng|chưa|ngừng|ngưng|cấm|thôi + dùng|sử dụng|xài|leo|trèo|bước lên|đi lên|đụng", "thang khác|cái khác|đổi thang|thay thang|thang mới"],
+            vi: ["không|đừng|chưa|ngừng|ngưng|cấm|thôi + dùng|sử dụng|xài|leo|trèo|bước lên|đi lên|đụng", "thang khác|cái khác|đổi thang|thay thang|thang mới", "vứt|bỏ đi|bỏ thang|cất đi|để riêng"],
             zh: [
-              "不能|不要|不可以|不再|不会|不敢|别|停止|禁止|不得|不许|不准 + 用|使用|爬|踩|上去|碰", "不用它|不用这|不用那|不用梯子|不用坏|不用了|不爬|不使用|不上",
-              "换一个|换一把|换梯子|换个|换把|另一个|另一把",
+              "不能|不要|不可以|不再|不会|不敢|别|停止|禁止|不得|不许|不准 + 用|使用|爬|踩|上去|碰", "不用它|不用这|不用那|不用梯子|不用坏|不用了|不爬|不使用|不上|别上|别爬|别用|停用",
+              "换一个|换一把|换梯子|换个|换把|换掉|另一个|另一把|扔掉|撤走|收走|报废",
             ],
           },
         },

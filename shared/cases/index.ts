@@ -11,7 +11,7 @@ export type Case = {
   said: string;
   english?: string;
   expect: "pass" | "refuse";
-  /** Who wrote it: us while fixing the rule, or a reviewer who had only seen version 1. */
+  /** Who wrote it: us while fixing the rule, or a reviewer who set out to break version 1 and never saw version 2. */
   by: "us" | "reviewer";
 };
 
@@ -26,6 +26,7 @@ const EXTRA: Record<string, Record<string, Pick<Question, "points" | "inOrder" |
       points: [
         { id: "get-out", label: "Sortir d'abord", en: "Get out first", accept: [
           "sors|sort|sortir|sortez|sortons|sorte|sorti|sortie", "dehors", "évacu*", "hors de la tranchée|hors du trou",
+          "me tire|on se tire|me casse|dégage|dégager|file de là",
           "quitte|quitter|quittons + tranchée|trou|fouille|zone|endroit", "remonte|remonter|remontons",
           "grimpe|monte|prends + échelle",
         ] },
@@ -35,7 +36,7 @@ const EXTRA: Record<string, Record<string, Pick<Question, "points" | "inOrder" |
           "le dis|lui dis|leur dis",
         ] },
       ],
-      refuse: ["continue|continuer + travailler|travail|creuser|bosser", "finis|finir|termine|terminer + travail|creuser|trou|tranchée|boulot", "reste|rester|attends|attendre + dedans|dans la tranchée|dans le trou|en bas|sur place"],
+      refuse: ["continue|continuer", "finis|finir|termine|terminer", "si|quand + grand|grandit|pire|grave|empire", "si|quand|dès que + dit|disent|demande|demandent|autorise|ordonne", "prends|ramasse|range|sors + outils|matériel|affaires", "reste|rester|attends|attendre + dedans|dans la tranchée|dans le trou|en bas|sur place"],
     },
   },
   ro: {
@@ -45,14 +46,14 @@ const EXTRA: Record<string, Record<string, Pick<Question, "points" | "inOrder" |
       points: [
         { id: "get-out", label: "Ies mai întâi", en: "Get out first", accept: [
           "ies|iese|ieși|ieșim|ieșiți|ieșit|ieșind", "afară", "evacu*", "părăs* + șanț*|zon*|groap*|locul", "plec + șanț*|groap*|de acolo|de aici|imediat|repede",
-          "urc + scar*|sus|afară",
+          "urc + scar*|sus|afară", "fug|fugim|sar + șanț*|groap*|afară|de acolo",
         ] },
         { id: "tell", label: "Anunț șeful", en: "Tell the supervisor", accept: [
           "spun|zic|vorbesc|sun|chem|caut|întreb|strig + șef*|supervizor*|maistru*|maistrul*|responsabil*|boss*",
           "anunț|anunța|anunțăm|anunțați", "raportez|raporta|raportăm", "informez|informa", "avertizez|avertiza", "îi spun|îi zic|le spun|le zic",
         ] },
       ],
-      refuse: ["continui|continua + lucr*|sap*|treab*|munc*", "termin|terminăm|termina + de|lucr*|săp*|treab*", "rămân|stau|aștept + acolo|în șanț|înăuntru|jos|pe loc"],
+      refuse: ["continui|continua|continuăm", "termin|termină|terminăm|termina", "dacă|când + mare|rău|grav|crește", "dacă|când + îmi spune|îmi zice|mi se spune|spune șeful|zice șeful|șeful spune|șeful zice", "iau|adun|strâng|scot + scule*|unelte*|lucrurile", "rămân|stau|aștept + acolo|în șanț|înăuntru|jos|pe loc"],
     },
   },
   ru: {
@@ -61,15 +62,16 @@ const EXTRA: Record<string, Record<string, Pick<Question, "points" | "inOrder" |
       inOrder: true,
       points: [
         { id: "get-out", label: "Сначала выйти", en: "Get out first", accept: [
-          "выхо*|выйт*|выйд*|вышел|вышла|вылез*|вылаз*|выбира*|выбер*|выбрат*|выбег*|выбеж*|эваку*", "наружу|наверх",
+          "выхо*|выйт*|выйд*|вышел|вышла|вылез*|вылаз*|вылаж*|выскак*|выскоч*|выбира*|выбер*|выбрат*|выбег*|выбеж*|эваку*", "наружу|наверх",
           "покида*|покин* + транше*|зон*|место|ям*", "ухожу|уходим|уйти|уйду + транше*|ям*|оттуда|отсюда|сразу|немедленно", "поднима* + лестниц*|наверх",
         ] },
         { id: "tell", label: "Сообщить бригадиру", en: "Tell the supervisor", accept: [
           "говорю|говорим|скаж*|сказать|зову|позову|позвать|звоню|позвон*|ищу|иду|обращ* + бригадир*|начальник*|прораб*|мастер*|старш*|босс*|шеф*|супервайзер*",
-          "сообщ*", "доклад*|долож*", "предупре*", "уведом*", "ему говорю|ему скажу|говорю ему|скажу ему",
+          "бригадир*|начальник*|прораб*|мастер*|старш*|супервайзер* + говор*|скаж*|сказать|зову|звоню",
+          "сообщ*", "доклад*|долож*", "предупре*", "уведом*", "рассказ*|расскаж*", "передаю|передам", "ему говорю|ему скажу|говорю ему|скажу ему",
         ] },
       ],
-      refuse: ["продолж* + работ*|копа*", "закончу|закончить|докопаю|доделаю|доделать", "остаюсь|останусь|остаться|жду|подожду|стою + там|внутри|внизу|в траншее|на месте"],
+      refuse: ["продолж*", "закончу|закончить|заканчиваю|докопаю|доделаю|доделать", "если|когда + больш*|сильн*|хуже|серьёзн*|вырастет", "если|когда|пока не + скажут|скажет|велят|велит|прикажут|прикажет|разрешат|разрешит", "забер*|собер*|собира*|возьму + инструмент*|вещи", "остаюсь|останусь|остаться|жду|подожду|стою + там|внутри|внизу|в траншее|на месте"],
     },
   },
   ko: {
@@ -78,14 +80,14 @@ const EXTRA: Record<string, Record<string, Pick<Question, "points" | "inOrder" |
       inOrder: true,
       points: [
         { id: "get-out", label: "먼저 나가기", en: "Get out first", accept: [
-          "나가*|나갑니다|나갈*|나간*|나와*|나온*|나옵니다|나올*", "빠져나*", "대피*", "밖으로", "올라가*|올라와*|올라갑니다|올라옵니다", "탈출*", "벗어나*|벗어납니다",
+          "나가*|나갑니다|나갈*|나간*|나와*|나온*|나옵니다|나올*", "빠져나*|뛰쳐나*|뛰어나*|튀어나*", "대피*", "밖으로", "올라가*|올라와*|올라갑니다|올라옵니다", "탈출*", "벗어나*|벗어납니다",
         ] },
         { id: "tell", label: "감독관에게 말하기", en: "Tell the supervisor", accept: [
           "감독*|반장*|소장*|관리자*|책임자*|팀장* + 말*|알*|얘기*|이야기*|전화*|연락*|부르*|불러*|찾*",
-          "보고해*|보고합니다|보고하*|보고할*|보고드*", "신고해*|신고합니다|신고하*|신고할*", "알려*|알립니다|알리*", "말씀드*",
+          "보고해*|보고합니다|보고하*|보고할*|보고드*", "신고해*|신고합니다|신고하*|신고할*", "알려*|알립니다|알리*", "말씀드*", "말해*|말하*|말합*|말할*|얘기해*",
         ] },
       ],
-      refuse: ["계속 + 일*|작업*|파*", "다 파고|다 하고|끝내고|마치고|마무리하고", "안에 있*|그냥 있*|가만히 있*|기다려*|기다립니다|기다리*"],
+      refuse: ["계속", "나가라고*|나오라고*|대피하라고*|시키면*", "다 파*|다 하*|끝내*|마치*|마무리*", "공구*|연장*|도구*|장비* + 챙*|가지*|치우*|꺼내*", "안에 있*|그냥 있*|가만히 있*|기다려*|기다립니다|기다리*"],
     },
   },
 };

@@ -76,8 +76,8 @@ export type PublicBriefing = {
 
 export type Span = { start: number; end: number };
 
-/** Why a fact didn't count: never said, said with a no, the wrong side of a limit, or too late. */
-export type Why = "unsaid" | "denied" | "limit" | "order";
+/** Why a fact didn't count: never said, said with a no, only a maybe, the wrong side of a limit, or too late. */
+export type Why = "unsaid" | "denied" | "maybe" | "limit" | "order";
 
 export type CheckResult = {
   passed: boolean;
