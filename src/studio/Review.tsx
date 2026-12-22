@@ -14,8 +14,9 @@ export function Review({ script, noticed, locked, onChange, onAdd }: Props) {
 
   return (
     <div className="review">
-      <label className="visually-hidden" htmlFor="talk-title">Title</label>
-      <input id="talk-title" className="review-title" value={script.title} readOnly={locked} maxLength={80} onChange={(event) => onChange({ ...script, title: event.target.value })} />
+      <div className="review-title">
+        <Text label="Title" value={script.title} locked={locked} maxLength={80} onChange={(title) => onChange({ ...script, title: title.replace(/\s*\n\s*/g, " ") })} />
+      </div>
 
       <h3>What Yuzu says</h3>
       <ol className="review-lines">
@@ -60,12 +61,12 @@ export function Review({ script, noticed, locked, onChange, onAdd }: Props) {
   );
 }
 
-export function Text({ label, value, locked, lang, onChange, onBlur }: {
-  label: string; value: string; locked?: boolean; lang?: string; onChange: (text: string) => void; onBlur?: () => void;
+export function Text({ label, value, locked, lang, maxLength = 400, onChange, onBlur }: {
+  label: string; value: string; locked?: boolean; lang?: string; maxLength?: number; onChange: (text: string) => void; onBlur?: () => void;
 }) {
   return (
     <span className="grow" data-value={value}>
-      <textarea aria-label={label} rows={1} lang={lang} value={value} readOnly={locked} maxLength={400} onChange={(event) => onChange(event.target.value)} onBlur={onBlur} />
+      <textarea aria-label={label} rows={1} lang={lang} value={value} readOnly={locked} maxLength={maxLength} onChange={(event) => onChange(event.target.value)} onBlur={onBlur} />
     </span>
   );
 }
