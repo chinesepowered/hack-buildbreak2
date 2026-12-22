@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://avid-peacock-443.convex.site"><b>Try it live</b></a>
   &nbsp;&nbsp;·&nbsp;&nbsp;
-  <a href="docs/demo.mp4"><b>Watch the demo</b></a> (2 min 14 s)
+  <a href="https://www.youtube.com/watch?v=Fs8rsatHnw4"><b>Watch the demo</b></a> (2 min 14 s, or <a href="docs/demo.mp4">as a file</a>)
   &nbsp;&nbsp;·&nbsp;&nbsp;
   <a href="https://avid-peacock-443.convex.site/rule"><b>Try to fool the rule</b></a>
 </p>
@@ -24,7 +24,7 @@ It's worst on crews that don't share a first language. US employers have to trai
 
 **We replaced the signature with an answer.** Here Rosa answers in Spanish, and the words reach the supervisor's board while Rosa is still talking:
 
-<p align="center"><img src="docs/live.gif" width="100%" alt="Split screen. On a phone, a worker answers Yuzu's question out loud in Spanish. On the supervisor's board, the same words appear as they're spoken, then turn into a green tick."></p>
+<p align="center"><a href="https://www.youtube.com/watch?v=Fs8rsatHnw4"><img src="docs/live.gif" width="100%" alt="Split screen. On a phone, a worker answers Yuzu's question out loud in Spanish. On the supervisor's board, the same words appear as they're spoken, then turn into a green tick."></a></p>
 
 | 1. Say it | 2. Check it |
 |:---|:---|
