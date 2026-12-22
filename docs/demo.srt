@@ -1,0 +1,179 @@
+1
+00:00:00,260 --> 00:00:02,740
+Every morning, building crews hear a safety talk
+
+2
+00:00:02,740 --> 00:00:04,100
+and sign a sheet.
+
+3
+00:00:04,100 --> 00:00:06,550
+The signature doesn't say who understood it.
+
+4
+00:00:07,540 --> 00:00:08,740
+With Toolbox Talk,
+
+5
+00:00:08,740 --> 00:00:12,180
+the supervisor takes a photo and says what worries them.
+
+6
+00:00:12,180 --> 00:00:14,910
+AssemblyAI writes it down as they speak.
+
+7
+00:00:19,170 --> 00:00:20,770
+Hedra looks at the photo,
+
+8
+00:00:20,770 --> 00:00:22,770
+writes a short talk with two questions,
+
+9
+00:00:22,770 --> 00:00:24,850
+and translates it for the crew.
+
+10
+00:00:24,850 --> 00:00:27,060
+The supervisor checks every word.
+
+11
+00:00:27,060 --> 00:00:29,220
+Then Hedra puts Yuzu in the picture,
+
+12
+00:00:29,220 --> 00:00:31,300
+gives him a voice, and films him.
+
+13
+00:00:31,300 --> 00:00:33,220
+Five models, one key.
+
+14
+00:00:33,220 --> 00:00:34,820
+This run is simulated.
+
+15
+00:00:34,820 --> 00:00:37,250
+Add your own Hedra key, and it's real.
+
+16
+00:00:37,470 --> 00:00:40,110
+Workers scan the code, pick their language,
+
+17
+00:00:40,110 --> 00:00:41,870
+and watch on their own phone.
+
+18
+00:00:41,926 --> 00:00:43,996
+[Yuzu, in Spanish] Hi, I'm Yuzu.
+
+19
+00:00:44,126 --> 00:00:45,826
+[Yuzu, in Spanish] See that pile of dirt?
+
+20
+00:00:45,876 --> 00:00:50,076
+[Yuzu, in Spanish] Keep dirt and tools at least two feet from the edge.
+
+21
+00:00:50,076 --> 00:00:51,756
+Then Yuzu asks a question,
+
+22
+00:00:51,756 --> 00:00:53,446
+and they answer out loud.
+
+23
+00:00:53,456 --> 00:00:55,686
+[Yuzu, in Spanish] How far from the edge do we keep the dirt?
+
+24
+00:00:55,776 --> 00:01:00,186
+[Rosa, in Spanish] Two feet, at least.
+
+25
+00:01:00,696 --> 00:01:03,496
+Convex puts every word on the supervisor's board
+
+26
+00:01:03,496 --> 00:01:04,926
+while they're still talking.
+
+27
+00:01:05,976 --> 00:01:11,536
+[Rosa, in Spanish] First I get out of the trench, and then I tell the foreman.
+
+28
+00:01:13,356 --> 00:01:14,416
+Now Dana.
+
+29
+00:01:14,686 --> 00:01:19,336
+[Yuzu] You're in the trench and you see a crack in the wall. What do you do?
+
+30
+00:01:19,476 --> 00:01:22,976
+[Dana] I tell my supervisor, then I get out.
+
+31
+00:01:23,036 --> 00:01:25,226
+[Yuzu] Not quite. Watch this part again.
+
+32
+00:01:25,226 --> 00:01:27,706
+The right words, in the wrong order.
+
+33
+00:01:27,706 --> 00:01:30,906
+That leaves Dana standing in a trench that could cave in.
+
+34
+00:01:30,906 --> 00:01:34,546
+So there's no sign-off, and Yuzu goes over that part again.
+
+35
+00:01:35,626 --> 00:01:40,396
+[Dana] Okay. I get out first, then I tell my supervisor.
+
+36
+00:01:40,436 --> 00:01:42,736
+[Yuzu] You're signed off. Stay safe out there.
+
+37
+00:01:44,526 --> 00:01:46,926
+No AI model decides who passes.
+
+38
+00:01:46,926 --> 00:01:50,446
+It's a plain rule that anyone can read and test.
+
+39
+00:01:50,446 --> 00:01:52,126
+An AI agent wrote it,
+
+40
+00:01:52,126 --> 00:01:56,336
+so Entire records what the agent was told, commit by commit.
+
+41
+00:01:56,376 --> 00:01:58,296
+On answers it had never seen,
+
+42
+00:01:58,296 --> 00:02:02,856
+version one signed off sixteen wrong ones out of eighty.
+
+43
+00:02:02,856 --> 00:02:04,866
+Version four, just one.
+
+44
+00:02:05,286 --> 00:02:09,606
+By the time work starts, you have everyone's answer, in their own words.
+
+45
+00:02:09,606 --> 00:02:13,576
+Toolbox Talk. Because a signature isn't an answer.
