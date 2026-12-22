@@ -8,6 +8,9 @@ export type SampleQuestion = {
   covers: string;
   text: PerLang<string>;
   points: SamplePoint[];
+  /** An answer that has to pass, and one that has to fail. Tests and the practice crew use both. */
+  right: PerLang<string>;
+  wrong: PerLang<string>;
 };
 export type Sample = {
   id: string;
@@ -109,6 +112,20 @@ export const TRENCH: Sample = {
         vi: "Đến lượt bạn. Chúng ta để đất cách mép hào bao xa?",
         zh: "轮到你了。土要离沟边多远？",
       },
+      right: {
+        en: "At least two feet from the edge.",
+        es: "Por lo menos a dos pies del borde.",
+        pt: "Pelo menos a dois pés da borda.",
+        vi: "Cách mép hào ít nhất hai feet.",
+        zh: "离沟边至少两英尺。",
+      },
+      wrong: {
+        en: "Maybe one foot.",
+        es: "Como un pie.",
+        pt: "Acho que um pé.",
+        vi: "Khoảng một feet.",
+        zh: "大概一英尺。",
+      },
       points: [
         {
           id: "two-feet",
@@ -138,6 +155,20 @@ export const TRENCH: Sample = {
         pt: "Você está na vala e vê uma rachadura na parede. O que você faz?",
         vi: "Bạn đang ở dưới hào và thấy một vết nứt trên vách. Bạn làm gì?",
         zh: "你在沟里，看到沟壁上有裂缝。你怎么做？",
+      },
+      right: {
+        en: "I get out right away, then I tell my supervisor.",
+        es: "Primero salgo y después le aviso al supervisor.",
+        pt: "Primeiro eu saio, depois aviso o supervisor.",
+        vi: "Tôi ra ngoài trước, rồi báo cho giám sát.",
+        zh: "我先出来，然后告诉主管。",
+      },
+      wrong: {
+        en: "I tell my supervisor.",
+        es: "Le aviso al supervisor.",
+        pt: "Eu aviso o supervisor.",
+        vi: "Tôi báo cho giám sát.",
+        zh: "我告诉主管。",
       },
       points: [
         {
@@ -231,6 +262,20 @@ export const LADDER: Sample = {
         vi: "Đến lượt bạn. Hai thanh dọc phải cao hơn sàn trên bao nhiêu?",
         zh: "轮到你了。梯梁要高出上层平台多少？",
       },
+      right: {
+        en: "Three feet above the landing.",
+        es: "Tres pies por encima del nivel de arriba.",
+        pt: "Três pés acima do piso de cima.",
+        vi: "Cao hơn sàn trên ba feet.",
+        zh: "高出平台三英尺。",
+      },
+      wrong: {
+        en: "Just even with the landing.",
+        es: "Al mismo nivel que el piso.",
+        pt: "No mesmo nível do piso.",
+        vi: "Bằng với sàn trên.",
+        zh: "跟平台一样高。",
+      },
       points: [
         {
           id: "three-feet",
@@ -254,6 +299,20 @@ export const LADDER: Sample = {
         pt: "Você encontra um degrau quebrado. O que você faz?",
         vi: "Bạn thấy một bậc thang bị gãy. Bạn làm gì?",
         zh: "你发现一根横档断了。你怎么做？",
+      },
+      right: {
+        en: "I don't use it. I tag it and tell my supervisor.",
+        es: "No la uso, le pongo la etiqueta y aviso al supervisor.",
+        pt: "Não uso. Coloco a etiqueta e aviso o supervisor.",
+        vi: "Tôi không dùng, gắn thẻ rồi báo cho giám sát.",
+        zh: "不用它，挂上牌子，告诉主管。",
+      },
+      wrong: {
+        en: "I skip that rung and tell my supervisor.",
+        es: "Me salto ese peldaño y le aviso al supervisor.",
+        pt: "Pulo esse degrau e aviso o supervisor.",
+        vi: "Tôi bước qua bậc đó rồi báo cho giám sát.",
+        zh: "跨过那一根，告诉主管。",
       },
       points: [
         {

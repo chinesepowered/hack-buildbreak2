@@ -6,9 +6,9 @@ export type Lang = string;
 /** One fact a worker has to say out loud. */
 export type Point = {
   id: string;
-  /** What the worker sees, in their language. */
+  /** In the worker's language. */
   label: string;
-  /** What the supervisor sees. */
+  /** In English, for the supervisor. */
   en: string;
   /** Phrases that count. "+" joins terms that must all appear; "*" ends a prefix. */
   accept: string[];
@@ -23,34 +23,46 @@ export type Question = {
   /** The line to replay when the answer misses something. */
   covers: string;
   points: Point[];
+  /** An answer that has to pass, and one that has to fail. Checked before a talk can go out. */
+  right: string;
+  wrong: string;
 };
 
+/** The written half of a briefing, before anyone has spoken it. */
+export type Script = { language: Lang; title: string; lines: Line[]; questions: Question[] };
+
+/** A spoken word: characters [a, b) of the cue's text, from s to e milliseconds. */
+export type Word = { a: number; b: number; s: number; e: number };
+
 /** Where a line or question sits in the recording, in milliseconds. */
-export type Cue = { id: string; start: number; end: number };
+export type Cue = { id: string; start: number; end: number; words: Word[] };
 
-export type Word = { t: string; s: number; e: number };
+export type Timeline = { duration: number; cues: Cue[] };
 
-export type Timeline = { duration: number; cues: Cue[]; words: Word[] };
+/** Yuzu's mouth, one digit (0 closed, 9 wide open) per frame. */
+export const MOUTH_FPS = 25;
 
 /**
  * How the briefing plays.
- * - "video": a clip Hedra rendered.
- * - "puppet": our own drawing of Yuzu, moved by the audio. Used for previews and simulated runs.
+ * - "video": a clip Hedra Avatar rendered.
+ * - "puppet": our own drawing of Yuzu, moved by the recording. Built-in talks and simulated runs.
  */
-export type Media = { kind: "video"; url: string } | { kind: "puppet"; audio: string };
+export type Media =
+  | { kind: "video"; url: string }
+  | { kind: "puppet"; audio: string; mouth: string };
 
-export type Briefing = {
+export type Clip = { audio: string; mouth: string; duration: number };
+
+/** What a worker's phone receives: the questions, but nothing that gives the answers away. */
+export type PublicQuestion = { id: string; text: string; en: string; covers: string; facts: number };
+export type PublicBriefing = {
   language: Lang;
   title: string;
   lines: Line[];
-  questions: Question[];
+  questions: PublicQuestion[];
   timeline: Timeline;
   media: Media;
 };
-
-/** What a worker's phone receives: the same briefing without the accepted answers. */
-export type PublicQuestion = Omit<Question, "points"> & { points: Omit<Point, "accept">[] };
-export type PublicBriefing = Omit<Briefing, "questions"> & { questions: PublicQuestion[] };
 
 export type Span = { start: number; end: number };
 

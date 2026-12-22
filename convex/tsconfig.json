@@ -12,5 +12,5 @@
     "types": []
   },
   "include": ["./**/*", "../shared/**/*"],
-  "exclude": ["./_generated"]
+  "exclude": ["./_generated", "../shared/**/*.test.ts"]
 }
