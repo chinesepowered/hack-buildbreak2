@@ -86,7 +86,11 @@ function englishScript(written: Written): Script {
       text: question.text.trim(),
       en: question.text.trim(),
       covers: slug(question.covers),
-      points: question.points.map(({ id, en, accept }) => ({ id: slug(id), label: en, en, accept: phrases(accept) })),
+      points: question.points.map(({ id, en, limit, accept }) => ({
+        id: slug(id), label: en, en, accept: phrases(accept), ...(limit !== "none" && { limit }),
+      })),
+      ...(question.inOrder && { inOrder: true }),
+      refuse: phrases(question.refuse),
       right: question.right.trim(),
       wrong: question.wrong.trim(),
     })),
@@ -105,7 +109,7 @@ export function mergeTranslation(english: Script, translated: Translated, lang: 
     title: translated.title.trim(),
     lines: english.lines.map(({ id, text }) => ({ id, text: find(translated.lines, id).text.trim(), en: text })),
     questions: english.questions.map((question) => {
-      const { text, points, right, wrong } = find(translated.questions, question.id);
+      const { text, points, refuse, right, wrong } = find(translated.questions, question.id);
       return {
         ...question,
         text: text.trim(),
@@ -115,12 +119,13 @@ export function mergeTranslation(english: Script, translated: Translated, lang: 
         points: question.points.map((point) => {
           const { label, accept } = find(points, point.id);
           // Crews mix languages, so the English phrases count too.
-          return { id: point.id, label, en: point.en, accept: phrases([...accept, ...point.accept]) };
+          return { ...point, label, accept: phrases([...accept, ...point.accept]) };
         }),
+        refuse: phrases([...refuse, ...(question.refuse ?? [])]),
       };
     }),
   };
 }
 
 const slug = (id: string) => id.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "line";
-const phrases = (accept: string[]) => [...new Set(accept.map((phrase) => phrase.trim().toLowerCase()).filter((phrase) => phrase && phrase.length <= 90))].slice(0, 60);
+const phrases = (accept: string[]) => [...new Set(accept.map((phrase) => phrase.trim().toLowerCase()).filter((phrase) => phrase && phrase.length <= 900))].slice(0, 60);

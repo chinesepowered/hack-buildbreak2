@@ -1,21 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { checkAnswer, tokenize } from "./answerCheck";
-import { SAMPLES } from "./samples/content";
+import { sampleScript, type SampleId } from "./samples";
 import type { SampleLang } from "./languages";
-import type { Point } from "./types";
 
-/** The accepted phrases a worker is checked against: their own language plus English. */
-function points(sample: string, question: string, lang: SampleLang): Point[] {
-  const found = SAMPLES[sample].questions.find((q) => q.id === question)!;
-  return found.points.map((p) => ({
-    id: p.id,
-    label: p.label[lang],
-    en: p.label.en,
-    accept: lang === "en" ? p.accept.en : [...p.accept[lang], ...p.accept.en],
-  }));
-}
+const ask = (sample: string, question: string, lang: SampleLang) =>
+  sampleScript(sample as SampleId, lang).questions.find((item) => item.id === question)!;
 const missed = (sample: string, question: string, lang: SampleLang, said: string) =>
-  checkAnswer(said, points(sample, question, lang), lang).missed;
+  checkAnswer(said, ask(sample, question, lang), lang).missed.map((miss) => miss.point);
 
 describe("answers that should pass", () => {
   it.each([
@@ -102,7 +93,7 @@ describe("tokens", () => {
   });
   it("reports where the match is in the original text", () => {
     const said = "Bueno, primero salgo y aviso.";
-    const result = checkAnswer(said, points("trench", "see-crack", "es"), "es");
+    const result = checkAnswer(said, ask("trench", "see-crack", "es"), "es");
     const span = result.hits.find((hit) => hit.point === "get-out")!.spans[0];
     expect(said.slice(span.start, span.end)).toBe("salgo");
   });

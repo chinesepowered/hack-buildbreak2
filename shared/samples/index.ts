@@ -15,6 +15,10 @@ const VOICES = voices as Voices;
 
 export type ReplyId = "good" | "again" | "done" | "person";
 
+/** Crews mix languages, so "two feet" counts from a Spanish speaker too. */
+const withEnglish = (phrases: Record<SampleLang, string[]>, lang: SampleLang) =>
+  lang === "en" ? phrases.en : [...phrases[lang], ...phrases.en];
+
 export function sampleScript(id: SampleId, lang: SampleLang): Script {
   const sample = SAMPLES[id];
   return {
@@ -30,9 +34,11 @@ export function sampleScript(id: SampleId, lang: SampleLang): Script {
         id: point.id,
         label: point.label[lang],
         en: point.label.en,
-        // Crews mix languages, so "two feet" counts from a Spanish speaker too.
-        accept: lang === "en" ? point.accept.en : [...point.accept[lang], ...point.accept.en],
+        accept: withEnglish(point.accept, lang),
+        ...(point.limit && { limit: point.limit }),
       })),
+      ...(question.inOrder && { inOrder: true }),
+      ...(question.refuse && { refuse: withEnglish(question.refuse, lang) }),
       right: question.right[lang],
       wrong: question.wrong[lang],
     })),

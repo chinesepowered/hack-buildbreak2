@@ -134,7 +134,10 @@ export function Board({ talkId, supervisorKey: key }: Props) {
               {talk.questions.map((question) => (
                 <li key={question.text}>
                   <p>{question.text}</p>
-                  <ul className="facts">{question.facts.map((fact) => <li key={fact} data-hit="yes">{fact}</li>)}</ul>
+                  <div>
+                    <ul className="facts">{question.facts.map((fact) => <li key={fact} data-hit="yes">{fact}</li>)}</ul>
+                    {question.inOrder && <p className="asked-order">in this order</p>}
+                  </div>
                 </li>
               ))}
             </ol>

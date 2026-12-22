@@ -1,0 +1,296 @@
+import type { Lang } from "./types";
+
+/**
+ * The small words the sign-off rule listens for in each language. They are part of the rule: a
+ * change here needs a new version in rule.ts, the same as a change to answerCheck.ts.
+ *
+ * Accents and capitals don't matter, except Vietnamese tone marks. "*" ends a word start.
+ */
+export type Words = {
+  /** Say no to what follows in the same thought. */
+  no: string[];
+  /** Say no to what came before: "je sors pas". Only languages that work that way have these. */
+  noAfter?: string[];
+  /** Sound like a no but aren't one: "no matter what", "差不多". */
+  notNo: string[];
+  /** Start a new thought, so an earlier no stops applying: "I don't wait, I go AND I tell him". */
+  next: string[];
+  /** What follows these happened earlier: "after I get out". */
+  after: string[];
+  /** What follows these happens later: "before I get out". */
+  before: string[];
+  /** The same, said behind the action: "出来之前". */
+  beforeBehind?: string[];
+  /** What stands next to these comes first: "but first I get out". */
+  first: string[];
+  /** Turn an amount into a maximum, or fall short of it. In front of it, and behind it. */
+  under: string[];
+  underBehind: string[];
+  /** Turn an amount into a minimum, or go past it. In front of it, and behind it. */
+  over: string[];
+  overBehind: string[];
+  /** Can stand between a limit and its amount without changing either: "less than ABOUT two feet". */
+  about: string[];
+  /** Take back what was just said, when they stand alone: "Two feet, NO, one foot". */
+  takeBack: string[];
+  /** Join two numbers into a range or a guess: "one OR two feet". */
+  or: string[];
+  /** Join the parts of one number: "treinta Y dos". */
+  numberAnd?: string[];
+  /** Stands between a number and what it counts: "șaizeci DE centimetri". */
+  numberOf?: string[];
+  /** "a", "un": one, unless another number follows. */
+  article?: string[];
+  numbers: Record<string, number>;
+  /** Hesitation. Ignored. */
+  filler: string[];
+};
+
+const list = (text: string) => text.split(",").map((word) => word.trim());
+
+/** Counts words up from a start, or by tens: count("one, two", 1) → { one: 1, two: 2 }. "/" lists spellings. */
+const count = (text: string, from: number, step = 1): Record<string, number> =>
+  Object.fromEntries(list(text).flatMap((forms, i) => forms.split("/").map((form) => [form, from + i * step])));
+
+const EN: Words = {
+  no: list("no, not, don't, doesn't, didn't, won't, wouldn't, can't, cannot, couldn't, shouldn't, isn't, aren't, ain't, needn't, never, without, nobody, nothing, none, neither, nor, instead of, rather than"),
+  notNo: list("no matter, no problem, no doubt, not only, not just, don't wait, not wait, won't wait, wouldn't wait, never wait, not waiting, no waiting, without waiting, without delay, no delay, no hesitation, without hesitation, without hesitating, don't hesitate, not hesitate, without thinking, don't panic, don't think twice, more or less"),
+  next: list("and, but, then, so, because, until, till, unless, otherwise, after that, after this, and after, then after"),
+  after: list("after, once"),
+  before: list("before"),
+  first: list("first, first of all, before anything, before anything else, before everything"),
+  under: list("less than, fewer than, no more than, not more than, no further than, no farther than, under, below, within, inside, inside of, up to, at most, at the most, maximum, maximum of, a maximum of, max, closer than, nearer than, shorter than, lower than, smaller than, almost, nearly"),
+  underBehind: list("or less, or closer, or nearer, or under, or below, max, maximum, at most, at the most, tops, no more, not more"),
+  over: list("more than, no less than, not less than, no closer than, not closer than, no nearer than, over, above, beyond, past, further than, farther than, greater than, longer than, higher than, at least, at the least, minimum, minimum of, a minimum of"),
+  overBehind: list("or more, or further, or farther, or higher, or over, minimum, at least, and up, and more"),
+  about: list("about, around, roughly, like, maybe, approximately, just, only, a, some"),
+  takeBack: list("no, nope, no no, no wait, wait no, sorry, no sorry, sorry no, scratch that, not that, correction"),
+  or: list("or, to, and, maybe"),
+  numberAnd: list("and"),
+  article: list("a, an"),
+  numbers: {
+    ...count("zero, one, two, three, four, five, six, seven, eight, nine, ten, eleven, twelve, thirteen, fourteen, fifteen, sixteen, seventeen, eighteen, nineteen", 0),
+    ...count("twenty, thirty, forty, fifty, sixty, seventy, eighty, ninety", 20, 10),
+    half: 0.5, hundred: 100, thousand: 1000,
+  },
+  filler: list("uh, um, uhm, umm, er, hmm, uhh, mm, ah"),
+};
+
+/** English that crews mix into every other language. */
+const SITE_ENGLISH: Partial<Words> = {
+  no: list("not, don't, doesn't, won't, can't, never"),
+  next: list("and, then, but"),
+  after: list("after"),
+  before: list("before"),
+  first: list("first"),
+  under: list("less than, under, within, at most, up to, max"),
+  underBehind: list("or less, at most, max"),
+  over: list("more than, at least, minimum"),
+  overBehind: list("or more, at least, minimum"),
+  takeBack: list("sorry"),
+  numbers: Object.fromEntries(Object.entries(EN.numbers).filter(([word]) => word !== "ten")),
+};
+
+const WORDS: Record<string, Words> = {
+  en: EN,
+
+  es: {
+    no: list("no, nunca, jamás, sin, ni, tampoco, nadie, ningún, ninguna, ninguno, en vez de, en lugar de"),
+    notNo: list("no importa, no espero, no me espero, no esperar, sin esperar, sin pensar, sin pensarlo, sin dudar, sin dudarlo, sin demora, sin perder tiempo, no pierdo tiempo, no lo pienso, no solo, no más, no hay problema, más o menos, más o menos de"),
+    next: list("y, e, pero, entonces, luego, después, sino, sino que, así que, porque, hasta que, hasta que no, después de eso, después de esto, luego de eso"),
+    after: list("después de, después de que, después que, luego de, luego de que, tras, una vez que"),
+    before: list("antes de"),
+    first: list("primero, primeramente, antes que nada, antes de nada, antes de todo, antes que todo, lo primero"),
+    under: list("menos de, menos que, menor a, menor de, debajo de, por debajo de, dentro de, hasta, máximo, como máximo, máximo de, un máximo de, a lo más, a lo mucho, cuando mucho, como mucho, no más de, no más que, más cerca de, más cerca que, casi, casi a"),
+    underBehind: list("o menos, máximo, como máximo, a lo mucho, a lo más, como mucho, cuando mucho"),
+    over: list("más de, más que, mayor a, mayor de, por lo menos, por lo menos de, por lo menos a, al menos, al menos de, al menos a, cuando menos, cuando menos de, lo menos, mínimo, como mínimo, mínimo de, un mínimo de, más lejos de, más lejos que, arriba de, por encima de, a partir de, no más cerca de, no más cerca que"),
+    overBehind: list("o más, mínimo, como mínimo, por lo menos, al menos, cuando menos, para arriba, en adelante"),
+    about: list("unos, como, como a, aproximadamente, alrededor de, a, los, solo"),
+    takeBack: list("no, no no, perdón, no perdón, ay no, digo, no digo, disculpe, me equivoqué"),
+    or: list("o, a, y"),
+    numberAnd: list("y"),
+    article: list("un, una"),
+    numbers: {
+      ...count("cero, uno, dos, tres, cuatro, cinco, seis, siete, ocho, nueve, diez, once, doce, trece, catorce, quince, dieciséis, diecisiete, dieciocho, diecinueve, veinte, veintiuno/veintiún, veintidós, veintitrés, veinticuatro, veinticinco", 0),
+      ...count("treinta, cuarenta, cincuenta, sesenta, setenta, ochenta, noventa", 30, 10),
+      medio: 0.5, media: 0.5, cien: 100, ciento: 100,
+    },
+    filler: list("eh, em, este, pues, mmm"),
+  },
+
+  pt: {
+    no: list("não, não é, nunca, nunca é, jamais, sem, nem, ninguém, nenhum, nenhuma, em vez de, ao invés de"),
+    notNo: list("não importa, não espero, não esperar, sem esperar, sem pensar, sem demora, sem demorar, sem dúvida, não perco tempo, não penso duas vezes, não só, não apenas, não tem problema, mais ou menos, mais ou menos de"),
+    next: list("e, mas, então, depois, daí, aí, porque, até que, até a, até o, enquanto não, só que, depois disso"),
+    after: list("depois de, depois que, após, logo após, assim que"),
+    before: list("antes de"),
+    first: list("primeiro, primeiramente, antes de tudo, antes de mais nada, antes de qualquer coisa"),
+    under: list("menos de, menos que, menor que, abaixo de, debaixo de, dentro de, até, máximo, no máximo, máximo de, no máximo de, não mais de, não mais que, não mais do que, mais perto de, mais perto que, mais perto do que, menos do que, quase"),
+    underBehind: list("ou menos, no máximo, máximo"),
+    over: list("mais de, mais que, mais do que, pelo menos, pelo menos de, pelo menos a, ao menos, ao menos de, no mínimo, no mínimo de, no mínimo a, mínimo, mínimo de, mais longe que, mais longe de, acima de, a partir de"),
+    overBehind: list("ou mais, no mínimo, mínimo, pelo menos, ao menos, para cima, pra cima"),
+    about: list("uns, umas, cerca de, aproximadamente, a, os, só"),
+    takeBack: list("não, não não, desculpa, desculpe, não desculpa, quer dizer, digo, perdão, me enganei"),
+    or: list("ou, a, e"),
+    numberAnd: list("e"),
+    article: list("um, uma"),
+    numbers: {
+      ...count("zero, um, dois/duas, três, quatro, cinco, seis, sete, oito, nove, dez, onze, doze, treze, quatorze/catorze, quinze, dezesseis, dezessete, dezoito, dezenove", 0),
+      ...count("vinte, trinta, quarenta, cinquenta, sessenta, setenta, oitenta, noventa", 20, 10),
+      meio: 0.5, meia: 0.5, cem: 100, cento: 100,
+    },
+    filler: list("ahn, hum, hã, tipo, né, bom"),
+  },
+
+  vi: {
+    no: list("không, đừng, chưa, chẳng, chả, khỏi cần, khỏi phải, thay vì"),
+    notNo: list("không chờ, không đợi, đừng chờ, đừng đợi, không cần chờ, không cần đợi, không chần chừ, không do dự, không chỉ, không những, không sao, không kể"),
+    next: list("và, rồi, mà, nhưng, thì, sau đó, xong, cho đến khi, đến khi, khi chưa, vì"),
+    after: list("sau khi"),
+    before: list("trước khi"),
+    first: list("trước tiên, đầu tiên, trước hết, trước nhất, trước"),
+    under: list("dưới, ít hơn, nhỏ hơn, gần hơn, trong vòng, tối đa, nhiều nhất, không quá, không hơn, chưa tới, chưa đến, không tới, không đến, gần, gần tới, gần đến"),
+    underBehind: list("trở xuống, tối đa, là cùng, là tối đa, là nhiều nhất, đổ lại, trở lại"),
+    over: list("hơn, trên, ít nhất, ít nhất là, tối thiểu, tối thiểu là, xa hơn, nhiều hơn, quá, vượt quá, từ, không dưới, không ít hơn, không gần hơn"),
+    overBehind: list("trở lên, tối thiểu, là ít nhất, là tối thiểu, hoặc hơn, hay hơn, hoặc xa hơn, ít nhất"),
+    about: list("khoảng, chừng, tầm, cỡ, là, độ, chỉ, đúng"),
+    takeBack: list("không, à không, ủa không, không không, không phải, nhầm, à nhầm, xin lỗi, à xin lỗi"),
+    or: list("hoặc, hay, đến, tới, và"),
+    numbers: {
+      ...count("một/mốt, hai, ba, bốn/tư, năm/lăm, sáu, bảy/bẩy, tám, chín, mười", 1),
+      nửa: 0.5, mươi: 10, trăm: 100,
+    },
+    filler: list("ừm, ờ, à, ừ, dạ, ạ"),
+  },
+
+  zh: {
+    no: list("不, 没, 没有, 别, 勿, 未, 无需, 无须, 甭, 而不是"),
+    notNo: list("不管, 不论, 无论, 不得不, 不然, 没问题, 不但, 不仅, 不只, 不光, 差不多, 不错, 不好意思, 对不起, 不等, 不要等, 别等, 不能等, 不用等, 不犹豫, 不耽误, 不耽搁, 不停留, 不要停留, 不逗留"),
+    next: list("然后, 就, 但, 可是, 而是, 所以, 接着, 之后, 以后, 并, 并且, 同时, 才"),
+    after: [],
+    before: [],
+    beforeBehind: list("之前, 以前, 前"),
+    first: list("先, 首先, 第一"),
+    under: list("不到, 少于, 小于, 低于, 不足, 不够, 没到, 最多, 至多, 顶多, 不超过, 不多于, 不大于, 接近, 快, 快到, 将近"),
+    underBehind: list("以内, 之内, 以下, 以里, 之下, 不到"),
+    over: list("超过, 多于, 大于, 高于, 至少, 最少, 起码, 最起码, 最低, 不少于, 不小于, 不低于"),
+    overBehind: list("以上, 以外, 之外, 开外"),
+    about: list("大概, 大约, 差不多, 约, 要, 有, 是, 得, 大概是, 只"),
+    takeBack: list("不, 不是, 不对, 不不, 错了, 说错了, 哦不, 啊不, 不对不对"),
+    or: list("或, 或者, 到, 至, 和"),
+    numbers: { ...count("零, 一, 二/两/俩, 三/仨, 四, 五, 六, 七, 八, 九", 0), 半: 0.5, 十: 10, 百: 100, 千: 1000 },
+    filler: list("嗯, 呃, 啊, 哦"),
+  },
+
+  fr: {
+    no: list("ne, n, pas, jamais, sans, aucun, aucune, personne, rien, ni, au lieu de"),
+    noAfter: list("pas, jamais"),
+    notNo: list("sans attendre, sans hésiter, sans tarder, sans réfléchir, sans délai, n attends pas, attends pas, n attend pas, attend pas, pas seulement, n importe, pas de problème, pas de panique, plus ou moins"),
+    next: list("et, mais, puis, alors, ensuite, donc, après, parce que, jusqu à ce que, après ça, après cela"),
+    after: list("après avoir, après être, après que, une fois que"),
+    before: list("avant de, avant d"),
+    first: list("d abord, tout d abord, premièrement, en premier, avant tout, avant toute chose"),
+    under: list("moins de, moins que, à moins de, en dessous de, au dessous de, sous, au plus, tout au plus, au maximum, maximum, max, maxi, jusqu à, pas plus de, pas plus que, plus près que, plus près de, presque"),
+    underBehind: list("ou moins, au plus, tout au plus, au maximum, maximum, max, maxi"),
+    over: list("plus de, plus que, au moins, au moins à, au minimum, minimum, un minimum de, mini, pas moins de, pas moins que, pas plus près que, pas plus près de, plus loin que, au dessus de, à partir de"),
+    overBehind: list("ou plus, et plus, minimum, au minimum, mini, au moins, pas moins"),
+    about: list("environ, à peu près, genre, les, à, juste"),
+    takeBack: list("non, non non, pardon, non pardon, ah non, enfin non, je me trompe"),
+    or: list("ou, à, et"),
+    numberAnd: list("et"),
+    article: list("un, une"),
+    numbers: {
+      ...count("zéro, un/une, deux, trois, quatre, cinq, six, sept, huit, neuf, dix, onze, douze, treize, quatorze, quinze, seize", 0),
+      ...count("vingt/vingts, trente, quarante, cinquante, soixante, septante, huitante/octante, nonante", 20, 10),
+      demi: 0.5, demie: 0.5, cent: 100, cents: 100,
+    },
+    filler: list("euh, heu, hein, ben, bah"),
+  },
+
+  ro: {
+    no: list("nu, n, niciodată, fără, nici, nimeni, niciun, nicio, în loc să, în loc de"),
+    notNo: list("nu contează, nu aștept, fără să aștept, fără să stau, nu stau pe gânduri, nu doar, nu numai, fără întârziere, fără ezitare, nu e problemă, mai mult sau mai puțin"),
+    next: list("și, iar, dar, apoi, atunci, ci, deci, pentru că, până când, până când nu, până nu, pe urmă, după aceea, după asta"),
+    after: list("după ce, imediat după ce, odată ce"),
+    before: list("înainte să, înainte de a, înainte de, înainte ca"),
+    first: list("întâi, mai întâi, prima dată, în primul rând, înainte de toate, înainte de orice"),
+    under: list("mai puțin de, mai puțin decât, sub, cel mult, maxim, maximum, până la, nu mai mult de, nu mai mult decât, mai aproape de, mai aproape decât, aproape"),
+    underBehind: list("sau mai puțin, maxim, maximum, cel mult"),
+    over: list("mai mult de, mai mult decât, cel puțin, cel puțin la, minim, minimum, un minim de, peste, nu mai puțin de, mai departe de, nu mai aproape de"),
+    overBehind: list("sau mai mult, minim, minimum, cel puțin"),
+    about: list("cam, vreo, aproximativ, circa, la, doar"),
+    takeBack: list("nu, nu nu, ba nu, scuze, nu scuze, pardon, adică nu, am greșit"),
+    or: list("sau, la, și, ori"),
+    numberAnd: list("și"),
+    numberOf: list("de"),
+    article: list("un, o"),
+    numbers: {
+      ...count("zero, unu/una/unul, doi/două, trei, patru, cinci, șase, șapte, opt, nouă, zece, unsprezece, doisprezece/douăsprezece, treisprezece, paisprezece, cincisprezece, șaisprezece, șaptesprezece, optsprezece, nouăsprezece", 0),
+      ...count("douăzeci, treizeci, patruzeci, cincizeci, șaizeci, șaptezeci, optzeci, nouăzeci", 20, 10),
+      jumătate: 0.5, sută: 100,
+    },
+    filler: list("ăă, ăăă, păi"),
+  },
+
+  ru: {
+    no: list("не, нет, никогда, без, никто, ни, нельзя, вместо того чтобы, вместо, не надо, не нужно, не обязательно, необязательно, не требуется, не буду, не будем, не стану, не стоит, не собираюсь, незачем"),
+    noAfter: list("не надо, не нужно, не обязательно, необязательно, не требуется, не буду, не будем, не стану, не стоит, не собираюсь, нельзя, незачем"),
+    notNo: list("не жду, не ждать, не дожидаясь, без промедления, не раздумывая, не думая, не медля, не теряя времени, не только, не важно, неважно, без разницы, более или менее, более менее"),
+    next: list("и, а, но, потом, затем, поэтому, то, пока не, потому что, после этого, а после, а потом"),
+    after: list("после того как, как только"),
+    before: list("перед тем как, прежде чем, до того как"),
+    first: list("сначала, сперва, первым делом, в первую очередь, прежде всего"),
+    under: list("меньше, менее, меньше чем, менее чем, до, максимум, не больше, не более, не больше чем, не дальше, ближе, ближе чем, в пределах, почти, от силы"),
+    underBehind: list("или меньше, максимум, не больше, не более, или ближе"),
+    over: list("больше, более, больше чем, более чем, минимум, как минимум, по крайней мере, не меньше, не менее, не меньше чем, не ближе, не ближе чем, дальше, дальше чем, свыше, хотя бы"),
+    overBehind: list("или больше, и больше, и более, минимум, как минимум, не меньше, не менее, или дальше"),
+    about: list("где то, примерно, около, на, в, за, приблизительно, только"),
+    takeBack: list("нет, нет нет, ой, ой нет, извините, простите, точнее, я ошибся"),
+    or: list("или, до, и"),
+    numbers: {
+      ...count("ноль, один/одна/одно/одного/одной/одним, два/две/двух/двумя, три/трёх/тремя, четыре/четырёх, пять/пяти, шесть/шести, семь/семи, восемь/восьми, девять/девяти, десять/десяти, одиннадцать, двенадцать/двенадцати, тринадцать, четырнадцать, пятнадцать, шестнадцать, семнадцать, восемнадцать, девятнадцать", 0),
+      ...count("двадцать/двадцати, тридцать/тридцати, сорок/сорока, пятьдесят/пятидесяти, шестьдесят/шестидесяти, семьдесят/семидесяти, восемьдесят/восьмидесяти, девяносто/девяноста", 20, 10),
+      пол: 0.5, полтора: 1.5, сто: 100, ста: 100,
+    },
+    filler: list("эм, ээ, э, ну, мм"),
+  },
+
+  ko: {
+    no: list("안, 못"),
+    noAfter: list("않*, 말고, 마세요, 마십시오, 말아*, 마라, 못, 못해*, 못하*, 못합*, 안, 안돼*, 안되*, 안됩*, 없*, 아니*"),
+    notNo: list("않으면 안 돼*, 않으면 안 되*, 않으면 안 됩*, 않으면 안돼*, 않으면 안됩*, 지체 없이, 망설임 없이, 상관 없이, 문제 없이"),
+    next: list("그리고, 그다음*, 그런 다음*, 하지만, 그래서, 그러고*"),
+    after: [],
+    before: [],
+    beforeBehind: list("전에, 전"),
+    first: list("먼저, 우선, 일단, 제일 먼저, 가장 먼저"),
+    under: list("최대, 거의, 많아야, 기껏해야"),
+    underBehind: list("이내*, 이하*, 미만*, 안에*, 안쪽*, 까지*"),
+    over: list("최소, 최소한, 적어도"),
+    overBehind: list("이상*, 넘게, 초과*, 밖*"),
+    about: list("약, 대략, 한, 거리*, 정도, 쯤"),
+    takeBack: list("아니, 아니요, 아뇨, 아니다, 아 아니, 아니 아니, 아니에요, 죄송합니다"),
+    or: list("에서, 내지, 또는, 아니면, 이나, 나"),
+    article: list("한"),
+    numbers: {
+      ...count("영, 일/하나, 이/두/둘, 삼/세/셋, 사/네/넷, 오/다섯, 육/여섯, 칠/일곱, 팔/여덟, 구/아홉, 십/열", 0),
+      반: 0.5, 백: 100,
+    },
+    filler: list("음, 어, 그, 저, 아"),
+  },
+};
+
+/** The lists for a language, with the English that crews mix in. */
+export function wordsFor(lang: Lang): Words {
+  const own = WORDS[lang];
+  if (lang === "en" || !own) return EN;
+  const merged = { ...own } as Record<string, unknown>;
+  for (const [kind, words] of Object.entries(SITE_ENGLISH)) {
+    const mine = own[kind as keyof Words];
+    merged[kind] = Array.isArray(words) ? [...(mine as string[]), ...words] : { ...(words as object), ...(mine as object) };
+  }
+  return merged as Words;
+}
+
+/** The languages this rule knows. A talk can't be offered in any other. */
+export const JUDGED_LANGUAGES = Object.keys(WORDS);

@@ -19,7 +19,7 @@ const CAST: Member[] = [
   { name: "Thiago", language: "pt", arrives: 2600, pace: 1.15, plan: [["right"], ["right"]] },
   { name: "Minh", language: "vi", arrives: 4300, pace: 0.95, plan: [["right"], ["right"]] },
   { name: "Wei", language: "zh", arrives: 6900, pace: 1.2, plan: [["right"], ["right"]] },
-  { name: "Dana", language: "en", arrives: 8600, pace: 1.05, plan: [["wrong", "wrong"]] },
+  { name: "Dana", language: "en", arrives: 8600, pace: 1.05, plan: [["right"], ["wrong", "wrong"]] },
 ];
 
 type Move =

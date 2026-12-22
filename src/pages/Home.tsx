@@ -6,9 +6,10 @@ import { language, SAMPLE_LANGUAGES, type SampleLang } from "../../shared/langua
 import { samplePlayback, sampleScript, type SampleId } from "../../shared/samples";
 import { Scene } from "../art/Scene";
 import { Yuzu, type YuzuHandle } from "../art/Yuzu";
-import { Brand, Marked, Notice } from "../components/bits";
+import { Brand, Notice } from "../components/bits";
 import { CrewRow, type CrewMember } from "../components/CrewRow";
 import { Caption } from "../components/Player";
+import { inEnglish, RuleTester } from "../components/RuleTester";
 import { follow } from "../lib/follow";
 import { problem } from "../lib/format";
 import { makeKey } from "../lib/keys";
@@ -64,7 +65,7 @@ export function Home() {
         <HeroYuzu />
       </section>
 
-      <RuleTester />
+      <WhyTheRule />
       <HowItWorks />
 
       <section className="partners">
@@ -163,21 +164,7 @@ function HeroYuzu() {
   );
 }
 
-const TRY: Record<SampleLang, string[]> = {
-  en: ["I tell my supervisor.", "I get out, then I tell my supervisor.", "I don't get out. I call the foreman."],
-  es: ["Le aviso a mi supervisor.", "Me salgo y le digo al mayordomo.", "No salgo, le aviso al jefe."],
-  pt: ["Eu aviso o supervisor.", "Eu saio e aviso o encarregado.", "Não saio, aviso o supervisor."],
-  vi: ["Tôi báo cho giám sát.", "Tôi ra ngoài trước, rồi báo cho giám sát.", "Tôi không ra ngoài, tôi báo cho sếp."],
-  zh: ["我告诉主管。", "先出来，然后告诉主管。", "我不出来，告诉主管。"],
-};
-
-/** The same check the server runs, here to play with. */
-function RuleTester() {
-  const [lang, setLang] = useState<SampleLang>("en");
-  const [answer, setAnswer] = useState(TRY.en[0]);
-  const question = sampleScript("trench", lang).questions[1];
-  const result = checkAnswer(answer, question.points, lang);
-
+function WhyTheRule() {
   return (
     <section className="rule" id="rule">
       <div className="rule-words">
@@ -189,36 +176,11 @@ function RuleTester() {
         </p>
         <p>
           Here, a question lists the facts an answer has to include. No AI model decides who passes: a
-          supervisor can read the list, and the same answer always gets the same result. Try it.
+          supervisor can read the rule, and the same answer always gets the same result.
         </p>
+        <p><Link href="/rule" className="button button-plain">Read the rule and its history</Link></p>
       </div>
-      <div className="tester">
-        <div className="tester-tabs" role="group" aria-label="Language">
-          {SAMPLE_LANGUAGES.map((code) => (
-            <button key={code} lang={code} aria-pressed={lang === code} onClick={() => { setLang(code); setAnswer(TRY[code][0]); }}>{language(code).native}</button>
-          ))}
-        </div>
-        <p className="tester-question" lang={lang}>{question.text}</p>
-        {lang !== "en" && <p className="tester-gloss">{question.en}</p>}
-        <div className="tester-tries">
-          {TRY[lang].map((text) => <button key={text} lang={lang} aria-pressed={answer === text} onClick={() => setAnswer(text)}>{text}</button>)}
-        </div>
-        <label className="visually-hidden" htmlFor="try">Your own answer</label>
-        <input id="try" lang={lang} value={answer} onChange={(event) => setAnswer(event.target.value)} maxLength={200} />
-        <div className="tester-result" data-passed={result.passed} aria-live="polite">
-          <p className="tester-said"><Marked text={answer || "…"} lang={lang} spans={result.hits.flatMap((hit) => hit.spans)} /></p>
-          <ul className="facts">
-            {question.points.map((point) => (
-              <li key={point.id} data-hit={result.missed.includes(point.id) ? "no" : "yes"}>{point.en}</li>
-            ))}
-          </ul>
-          <p className="tester-verdict">
-            {result.passed ? "Signed off."
-              : result.missed.includes("get-out") ? "Not yet. They would still be standing in the trench, so Yuzu plays that part again."
-              : "Not yet. Yuzu plays that part again and asks once more."}
-          </p>
-        </div>
-      </div>
+      <RuleTester />
     </section>
   );
 }
@@ -231,19 +193,13 @@ const EXAMPLE_CREW: CrewMember[] = [
   { name: "Minh", language: "vi", practice: false, status: "answering", question: 1, signedAt: null, signedBy: null, last: null },
   {
     name: "Dana", language: "en", practice: false, status: "needs_person", question: 1, signedAt: null, signedBy: null,
-    last: judged("I tell my supervisor.", "en", 1),
+    last: judged("I tell my supervisor, then I get out.", "en", 1),
   },
 ];
 
-function judged(transcript: string, lang: SampleLang, question: number): CrewMember["last"] {
-  const { points } = sampleScript("trench", lang).questions[question];
-  const result = checkAnswer(transcript, points, lang);
-  const en = (id: string) => points.find((point) => point.id === id)!.en;
-  return {
-    transcript, by: "voice", passed: result.passed,
-    hits: result.hits.map((hit) => ({ ...hit, en: en(hit.point) })),
-    missed: result.missed.map((point) => ({ point, en: en(point) })),
-  };
+function judged(transcript: string, lang: SampleLang, index: number): CrewMember["last"] {
+  const question = sampleScript("trench", lang).questions[index];
+  return { transcript, by: "voice", ...inEnglish(question, checkAnswer(transcript, question, lang)) };
 }
 
 function HowItWorks() {

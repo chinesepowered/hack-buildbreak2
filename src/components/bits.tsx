@@ -12,13 +12,19 @@ export function Brand() {
   );
 }
 
-/** Someone's words with the parts that counted marked. */
-export function Marked({ text, spans, lang }: { text: string; spans: Span[]; lang?: string }) {
+/** Someone's words with the parts that counted marked, and the parts that went wrong. */
+export function Marked({ text, spans, wrong = [], lang }: { text: string; spans: Span[]; wrong?: Span[]; lang?: string }) {
   const parts: ReactNode[] = [];
   let at = 0;
-  for (const span of [...spans].sort((a, b) => a.start - b.start)) {
-    if (span.start < at) continue;
-    parts.push(text.slice(at, span.start), <mark key={span.start}>{text.slice(span.start, span.end)}</mark>);
+  const marks: (Span & { wrong?: true })[] = [];
+  for (const span of [...wrong.map((span) => ({ ...span, wrong: true as const })), ...spans].sort((a, b) => a.start - b.start)) {
+    const last = marks.at(-1);
+    // "Aviso al" and "supervisor" are one stretch to a reader.
+    if (last && "wrong" in last === "wrong" in span && !text.slice(last.end, span.start).trim()) last.end = Math.max(last.end, span.end);
+    else if (!last || span.start >= last.end) marks.push({ ...span });
+  }
+  for (const span of marks) {
+    parts.push(text.slice(at, span.start), <mark key={span.start} data-wrong={span.wrong}>{text.slice(span.start, span.end)}</mark>);
     at = span.end;
   }
   parts.push(text.slice(at));

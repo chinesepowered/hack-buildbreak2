@@ -37,7 +37,7 @@
 .verdict { display: grid; gap: 0.35rem; }
 .verdict-label { color: #c9c4b6; font-size: 0.9375rem; font-weight: 600; }
 .verdict-words { font-size: 1.375rem; font-weight: 600; line-height: 1.35; }
-.verdict-words mark { border-bottom: 4px solid #37c47c; }
+.verdict-words mark { border-bottom: 4px solid #37c47c; font-weight: inherit; }
 .verdict-result { display: flex; align-items: center; gap: 0.8rem; margin-top: 0.7rem; font-size: 1.25rem; font-weight: 700; }
 .verdict-again .verdict-result, .verdict-person .verdict-result { color: var(--yellow); }
 

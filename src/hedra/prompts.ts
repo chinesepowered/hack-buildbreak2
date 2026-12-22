@@ -11,7 +11,9 @@ export type Written = {
     id: string;
     text: string;
     covers: string;
-    points: { id: string; en: string; accept: string[] }[];
+    inOrder: boolean;
+    points: { id: string; en: string; limit: "min" | "max" | "none"; accept: string[] }[];
+    refuse: string[];
     right: string;
     wrong: string;
   }[];
@@ -24,6 +26,7 @@ export type Translated = {
     id: string;
     text: string;
     points: { id: string; label: string; accept: string[] }[];
+    refuse: string[];
     right: string;
     wrong: string;
   }[];
@@ -47,9 +50,9 @@ export const WRITTEN_SCHEMA = object({
   title: text,
   lines: list(object({ id: text, text })),
   questions: list(object({
-    id: text, text, covers: text,
-    points: list(object({ id: text, en: text, accept: texts })),
-    right: text, wrong: text,
+    id: text, text, covers: text, inOrder: { type: "boolean" },
+    points: list(object({ id: text, en: text, limit: { type: "string", enum: ["min", "max", "none"] }, accept: texts })),
+    refuse: texts, right: text, wrong: text,
   })),
 });
 export const TRANSLATED_SCHEMA = object({
@@ -58,16 +61,19 @@ export const TRANSLATED_SCHEMA = object({
   questions: list(object({
     id: text, text,
     points: list(object({ id: text, label: text, accept: texts })),
-    right: text, wrong: text,
+    refuse: texts, right: text, wrong: text,
   })),
 });
 export const BACK_SCHEMA = object({ items: list(object({ id: text, english: text })) });
 
-const PHRASES = `Rules for "accept": 10 to 25 short phrases a worker might really say, in lower case. An
-answer covers the fact when it contains one of them. A star ends a word start, so "notif*" matches
-notify and notified. A plus joins words that must both appear, so "get + out" matches "get everyone
-out". Every phrase must prove the fact on its own: leave out anything that would also fit a wrong
-answer. Write numbers both ways, "2 feet" and "two feet".`;
+const PHRASES = `Rules for "accept": 5 to 20 short phrases a worker might really say, in lower case. An
+answer covers the fact when it contains one of them. "*" ends a word start, so "notif*" matches notify
+and notified. "|" separates words that will do as well as each other, and "+" joins words that follow
+each other in one thought, so "tell|call|radio + supervisor|foreman|boss" matches "I call my foreman".
+Every phrase must prove the fact on its own: leave out anything that would also fit a wrong answer.
+Naming the supervisor doesn't prove that they were told. The check already knows that "I don't get
+out" and "less than two feet" are wrong, so don't write phrases for those. It compares amounts as
+numbers, so "2 feet" matches "two feet" too. List each unit a worker might use: "2 feet", "24 inches".`;
 
 export const WRITER = `You write toolbox talks: the short safety talk a crew gets where the work happens,
 before it starts. You get one photo of the spot and what the supervisor just said about it. Yuzu, a
@@ -86,8 +92,14 @@ Questions
 - Exactly 2. Each checks the most important thing in one line, and "covers" is that line's id.
 - Ask what to do, or what the limit is, in a way someone can answer out loud in one sentence. Never
   put the answer in the question.
-- "points" are the 1 or 2 facts an answer has to include. "en" is the fact in at most 5 words.
+- "points" are the 1 or 2 facts an answer has to include. "en" is the fact in at most 5 words. "limit"
+  is "min" for an amount that is the least it can be ("at least two feet"), "max" for the most it can
+  be, and "none" for everything else.
+- "inOrder" is true when doing the facts in the other order would be dangerous: get out first, then
+  tell someone. List the points in the order they have to happen.
 - ${PHRASES}
+- "refuse" lists up to 8 phrases, written the same way, that make an answer wrong whatever else it
+  says, such as "keep working|keep digging". Only use words nobody would say in a right answer.
 - "right" is a natural answer with every fact. "wrong" is a believable answer that misses one.
 
 The photo
@@ -110,6 +122,7 @@ have to act on it.${note ? ` ${note}` : ""}
 - Keep every id. "label" is the fact in at most 5 words.
 - ${PHRASES} Write the phrases in ${english}, the way workers say them, including the English words
   crews mix in on US sites.
+- "refuse" lists the phrases that make an answer wrong. Rewrite them in ${english} the same way.
 - "right" and "wrong" are the same two answers, as a worker would say them in ${english}.`;
 }
 
@@ -118,8 +131,8 @@ export function translatorRequest(script: Script): string {
   return JSON.stringify({
     title: script.title,
     lines: script.lines.map(({ id, text }) => ({ id, text })),
-    questions: script.questions.map(({ id, text, points, right, wrong }) => ({
-      id, text, points: points.map(({ id, en, accept }) => ({ id, fact: en, accept })), right, wrong,
+    questions: script.questions.map(({ id, text, points, refuse = [], right, wrong }) => ({
+      id, text, points: points.map(({ id, en, accept }) => ({ id, fact: en, accept })), refuse, right, wrong,
     })),
   });
 }

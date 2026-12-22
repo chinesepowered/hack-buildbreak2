@@ -5,7 +5,7 @@ import type { Script } from "./types";
 /** How often a worker can miss the same question before the supervisor steps in. */
 export const MAX_MISSES = 2;
 
-const LIMITS = { lines: 8, questions: 4, points: 3, phrases: 60, text: 420, phrase: 90, title: 90 };
+const LIMITS = { lines: 8, questions: 4, points: 3, phrases: 60, text: 420, phrase: 900, title: 90 };
 
 /**
  * Looks for reasons a written talk can't go out. The important one: each question comes with an
@@ -37,10 +37,10 @@ export function reviewScript(script: Script): string[] {
         say(`${number} has a fact with no usable phrases.`);
       }
     }
-    if (!checkAnswer(question.right, question.points, script.language).passed) {
+    if (!checkAnswer(question.right, question, script.language).passed) {
       say(`${number} would turn away its own right answer, “${question.right}”.`);
     }
-    if (checkAnswer(question.wrong, question.points, script.language).passed) {
+    if (checkAnswer(question.wrong, question, script.language).passed) {
       say(`${number} would accept a wrong answer, “${question.wrong}”.`);
     }
   });

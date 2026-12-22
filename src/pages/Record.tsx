@@ -5,6 +5,7 @@ import { Waiting } from "../App";
 import { Marked } from "../components/bits";
 import { download, recordToCsv } from "../lib/csv";
 import { formatDate, formatTime } from "../lib/format";
+import { problems, wrongWords } from "../lib/reasons";
 import { boardPath, Link } from "../lib/route";
 
 const RESULT = { signed: "Signed off", needs_person: "Not signed: needs a word in person", answering: "Not finished", watching: "Not finished", joined: "Not finished" };
@@ -15,6 +16,7 @@ export function RecordSheet({ talkId, supervisorKey: key }: { talkId: string; su
   if (record === undefined) return <Waiting />;
   if (!record) return <main className="plain-page"><h1>This record isn't available</h1><p>Talks are deleted after two days, so print or download the record the same day.</p></main>;
   const signed = record.crew.filter((member) => member.status === "signed").length;
+  const rules = [...new Set(record.crew.flatMap((member) => member.answers.map((answer) => answer.rule)))];
   return (
     <main className="sheet">
       <nav className="sheet-nav">
@@ -51,8 +53,8 @@ export function RecordSheet({ talkId, supervisorKey: key }: { talkId: string; su
                   {member.answers.map((answer, j) => (
                     <p key={j} className="sheet-answer">
                       <span>{answer.question}</span>
-                      <Marked text={answer.transcript} lang={member.language} spans={answer.hits.flatMap((hit) => hit.spans)} />
-                      <em>{[...answer.hits.map((hit) => `✓ ${hit.en}`), ...answer.missed.map((miss) => `✗ ${miss.en}`)].join("   ")}</em>
+                      <Marked text={answer.transcript} lang={member.language} spans={answer.hits.flatMap((hit) => hit.spans)} wrong={wrongWords(answer)} />
+                      <em>{[...answer.hits.map((hit) => `✓ ${hit.en}`), ...problems(answer).map((problem) => `✗ ${problem}`)].join("   ")}</em>
                     </p>
                   ))}
                   {!member.answers.length && "No answers yet"}
@@ -63,7 +65,7 @@ export function RecordSheet({ talkId, supervisorKey: key }: { talkId: string; su
         </table>
       </section>
       <footer>
-        Talk {record.code}. Answers judged by sign-off rule {record.rule}. This record is deleted from Toolbox Talk on {formatDate(record.expiresAt)}, so keep this copy.
+        Talk {record.code}. {rules.length > 0 && <>Answers judged by <Link href="/rule">sign-off rule {rules.join(" and ")}</Link>. </>}This record is deleted from Toolbox Talk on {formatDate(record.expiresAt)}, so keep this copy.
       </footer>
     </main>
   );

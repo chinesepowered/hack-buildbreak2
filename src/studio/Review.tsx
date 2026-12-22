@@ -1,6 +1,7 @@
 import { checkAnswer } from "../../shared/answerCheck";
-import type { Point, Question, Script } from "../../shared/types";
+import type { Question, Script } from "../../shared/types";
 import { Marked } from "../components/bits";
+import { wrongWords } from "../lib/reasons";
 
 type Props = { script: Script; noticed: string[]; locked: boolean; onChange: (script: Script) => void; onAdd: (hazard: string) => void };
 
@@ -41,11 +42,16 @@ export function Review({ script, noticed, locked, onChange, onAdd }: Props) {
         <section key={question.id} className="review-question">
           <Text label={`Question ${i + 1}`} value={question.text} locked={locked} onChange={(text) => setQuestion(question.id, { text, en: text })} />
           <div className="review-facts">
-            <p>An answer has to include</p>
+            <p>{question.inOrder ? "An answer has to include, in this order" : "An answer has to include"}</p>
             {question.points.map((point) => (
-              <Fact key={point.id} point={point} locked={locked}
+              <Phrases key={point.id} name={point.limit ? `${point.en} (${point.limit === "min" ? "or more" : "or less"})` : point.en}
+                note={`${point.accept.length} ways to say it`} phrases={point.accept} locked={locked}
                 onChange={(accept) => setQuestion(question.id, { points: question.points.map((item) => (item.id === point.id ? { ...item, accept } : item)) })} />
             ))}
+            {question.refuse && question.refuse.length > 0 && (
+              <Phrases name="Never sign off" note={`${question.refuse.length} ways to say it wrong`} phrases={question.refuse} locked={locked} tone="bad"
+                onChange={(refuse) => setQuestion(question.id, { refuse })} />
+            )}
           </div>
           <SelfTest question={question} lang={script.language} />
         </section>
@@ -64,13 +70,15 @@ export function Text({ label, value, locked, lang, onChange, onBlur }: {
   );
 }
 
-function Fact({ point, locked, onChange }: { point: Point; locked: boolean; onChange: (accept: string[]) => void }) {
+function Phrases({ name, note, phrases, locked, tone, onChange }: {
+  name: string; note: string; phrases: string[]; locked: boolean; tone?: "bad"; onChange: (phrases: string[]) => void;
+}) {
   return (
-    <details className="fact">
-      <summary><b>{point.en}</b> <span>{point.accept.length} ways to say it</span></summary>
-      <textarea aria-label={`Phrases that count for ${point.en}`} rows={4} readOnly={locked} defaultValue={point.accept.join("\n")}
+    <details className="fact" data-tone={tone}>
+      <summary><b>{name}</b> <span>{note}</span></summary>
+      <textarea aria-label={`Phrases for ${name}`} rows={4} readOnly={locked} defaultValue={phrases.join("\n")}
         onBlur={(event) => onChange(event.target.value.split("\n").map((phrase) => phrase.trim().toLowerCase()).filter(Boolean))} />
-      <p>One per line. <code>notif*</code> matches any ending, <code>get + out</code> needs both words.</p>
+      <p>One per line. <code>notif*</code> matches any ending, <code>tell|call</code> is either word, <code>tell + boss</code> needs both, in that order.</p>
     </details>
   );
 }
@@ -80,11 +88,11 @@ export function SelfTest({ question, lang }: { question: Question; lang: string 
   return (
     <ul className="selftest" aria-label="Test answers">
       {([[question.right, true], [question.wrong, false]] as const).map(([answer, shouldPass]) => {
-        const result = checkAnswer(answer, question.points, lang);
+        const result = checkAnswer(answer, question, lang);
         const works = result.passed === shouldPass;
         return (
           <li key={answer} data-works={works} data-passed={result.passed}>
-            <span>“<Marked text={answer} lang={lang} spans={result.hits.flatMap((hit) => hit.spans)} />”</span>
+            <span>“<Marked text={answer} lang={lang} spans={result.hits.flatMap((hit) => hit.spans)} wrong={wrongWords(result)} />”</span>
             <b>{result.passed ? "Signs off" : "Doesn't sign off"}{works ? "" : shouldPass ? ", but should" : ", but shouldn't"}</b>
           </li>
         );

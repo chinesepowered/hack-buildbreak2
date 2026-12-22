@@ -10,8 +10,14 @@ export type Point = {
   label: string;
   /** In English, for the supervisor. */
   en: string;
-  /** Phrases that count. "+" joins terms that must all appear; "*" ends a prefix. */
+  /**
+   * Phrases that count. "|" separates words that will do as well as each other, "+" joins words that
+   * must follow each other in the same thought, and "*" ends a word start:
+   * "tell|call + supervisor|boss", "report*".
+   */
   accept: string[];
+  /** For an amount: the least or the most it can be. "Less than two feet" isn't "at least two feet". */
+  limit?: "min" | "max";
 };
 
 export type Line = { id: string; text: string; en: string };
@@ -23,6 +29,10 @@ export type Question = {
   /** The line to replay when the answer misses something. */
   covers: string;
   points: Point[];
+  /** The facts have to come in this order: get out first, then tell someone. */
+  inOrder?: boolean;
+  /** Phrases that rule an answer out, whatever else it says: "keep working". */
+  refuse?: string[];
   /** An answer that has to pass, and one that has to fail. Checked before a talk can go out. */
   right: string;
   wrong: string;
@@ -66,8 +76,14 @@ export type PublicBriefing = {
 
 export type Span = { start: number; end: number };
 
+/** Why a fact didn't count: never said, said with a no, the wrong side of a limit, or too late. */
+export type Why = "unsaid" | "denied" | "limit" | "order";
+
 export type CheckResult = {
   passed: boolean;
   hits: { point: string; spans: Span[] }[];
-  missed: string[];
+  /** `spans` is what came close, if anything did. */
+  missed: { point: string; why: Why; spans: Span[] }[];
+  /** Words that rule the answer out on their own. */
+  ruledOut: Span[];
 };

@@ -8,6 +8,7 @@ export const point = v.object({
   label: v.string(),
   en: v.string(),
   accept: v.array(v.string()),
+  limit: v.optional(v.union(v.literal("min"), v.literal("max"))),
 });
 export const line = v.object({ id: v.string(), text: v.string(), en: v.string() });
 export const question = v.object({
@@ -16,6 +17,8 @@ export const question = v.object({
   en: v.string(),
   covers: v.string(),
   points: v.array(point),
+  inOrder: v.optional(v.boolean()),
+  refuse: v.optional(v.array(v.string())),
   right: v.string(),
   wrong: v.string(),
 });
@@ -67,8 +70,6 @@ export default defineSchema({
     status: v.union(v.literal("draft"), v.literal("live")),
     scene,
     languages: v.array(v.string()),
-    /** The version of the sign-off rule that judges this talk's answers. */
-    rule: v.string(),
     practiceStarted: v.optional(v.boolean()),
     expiresAt: v.number(),
   })
@@ -122,7 +123,15 @@ export default defineSchema({
     by: v.union(v.literal("voice"), v.literal("typed")),
     passed: v.boolean(),
     hits: v.array(v.object({ point: v.string(), en: v.string(), spans: v.array(span) })),
-    missed: v.array(v.object({ point: v.string(), en: v.string() })),
+    missed: v.array(v.object({
+      point: v.string(),
+      en: v.string(),
+      why: v.union(v.literal("unsaid"), v.literal("denied"), v.literal("limit"), v.literal("order")),
+      spans: v.array(span),
+    })),
+    ruledOut: v.array(span),
+    /** The version of the sign-off rule that judged this answer. */
+    rule: v.string(),
   })
     .index("by_talkId", ["talkId"])
     .index("by_crewId", ["crewId"]),

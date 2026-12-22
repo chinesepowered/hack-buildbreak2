@@ -1,44 +1,450 @@
-import type { CheckResult, Lang, Point, Span } from "./types";
+import { wordsFor, type Words } from "./answerWords";
+import type { CheckResult, Lang, Point, Question, Span, Why } from "./types";
 
 /**
- * Decides whether a spoken answer covers the facts it has to cover.
+ * Decides whether a spoken answer covers the facts it has to cover. The whole rule in plain words:
+ *
+ * 1. Every fact has a list of phrases that count. The answer needs one for each fact.
+ * 2. Saying no to a fact doesn't count. "I don't have to get out" isn't getting out.
+ * 3. Amounts are compared as numbers, and a limit only works one way. "Less than two feet" and
+ *    "one or two feet" aren't "at least two feet". "Never less than two feet" is.
+ * 4. Where the talk says the order matters, the facts have to come in that order.
+ * 5. A correction replaces what was said before it. "Two feet. No, one foot."
+ * 6. A question can have phrases that rule an answer out, whatever else it says.
  *
  * This is deliberately not a language model. A sign-off is a safety record, so the rule has to be
- * one a supervisor can read, approve and defend: each fact has a list of phrases that count, and
- * the board shows which words matched. The same answer always gets the same result.
+ * one a supervisor can read, approve and defend, and the same answer always gets the same result.
  */
+export function checkAnswer(
+  transcript: string,
+  question: Pick<Question, "points" | "inOrder" | "refuse">,
+  lang: Lang,
+): CheckResult {
+  const answer = listen(transcript, lang);
+  const found = question.points.map((point) => findFact(answer, point));
+  const actions = found.flat().filter((match) => match.why === null).map(startOf);
+  const when = (match: Match) => answer.when(startOf(match), endOf(match), actions);
 
-type Token = {
+  const hits: CheckResult["hits"] = [];
+  const missed: CheckResult["missed"] = [];
+  // Backwards, so "I tell him, get out, and tell him again" can still use the second "tell him".
+  let before = Infinity;
+  for (let i = question.points.length - 1; i >= 0; i--) {
+    const counts = found[i].filter((match) => match.why === null);
+    const inTime = counts.filter((match) => when(match) < before).sort((a, b) => when(b) - when(a));
+    const best = question.inOrder ? inTime[0] : counts[0];
+    if (best) {
+      if (question.inOrder) before = when(best);
+      hits.unshift({ point: question.points[i].id, spans: answer.spans(best) });
+    } else {
+      const near = counts[0] ?? found[i].find((match) => match.why === "limit") ?? found[i][0];
+      missed.unshift({
+        point: question.points[i].id,
+        why: near ? (near.why ?? "order") : "unsaid",
+        spans: near ? answer.spans(near) : [],
+      });
+    }
+  }
+
+  const ruledOut = (question.refuse ?? [])
+    .flatMap((phrase) => findPhrase(answer, parsePhrase(phrase, lang), true))
+    .filter((match) => match.why === null)
+    .flatMap((match) => answer.spans(match));
+  return { passed: hits.length > 0 && !missed.length && !ruledOut.length, hits, missed, ruledOut };
+}
+
+/** Some of the answer's words that match a phrase. `why` is null when they count. */
+type Match = { parts: [number, number][]; why: Exclude<Why, "unsaid" | "order"> | null };
+const startOf = (match: Match) => match.parts[0][0];
+const endOf = (match: Match) => match.parts[match.parts.length - 1][1];
+
+function findFact(answer: Answer, point: Point): Match[] {
+  const phrases = point.accept.map((phrase) => parsePhrase(phrase, answer.lang));
+  const amounts = phrases.flatMap((phrase) => (phrase.amount ? [phrase.amount] : []));
+  return [
+    ...phrases.filter((phrase) => !phrase.amount).flatMap((phrase) => findPhrase(answer, phrase)),
+    ...findAmounts(answer, amounts, point.limit),
+  ]
+    .sort((a, b) => startOf(a) - startOf(b))
+    // "Báo cho giám sát" is one action, even if "cho giám sát" would count on its own.
+    .filter((match, i, all) => !all.slice(0, i).some((earlier) => startOf(match) < endOf(earlier)));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Phrases
+
+type Amount = { value: number; unit: string[] };
+/** Terms that follow each other, each a choice of phrases, each a row of words. */
+type Phrase = { terms: string[][][]; amount?: Amount };
+
+const phraseCache = new Map<string, Phrase>();
+
+function parsePhrase(phrase: string, lang: Lang): Phrase {
+  const key = `${lang} ${phrase}`;
+  const known = phraseCache.get(key);
+  if (known) return known;
+  const terms = phrase.split("+").map((term) => term.split("|").map((words) => wantedWords(words, lang)).filter((words) => words.length));
+  const parsed: Phrase = { terms: terms.every((term) => term.length) ? terms : [] };
+  // "two feet": a number with something to count behind it.
+  if (parsed.terms.length === 1 && parsed.terms[0].length === 1) {
+    const [words] = parsed.terms[0];
+    const number = readNumber(words.map((norm) => ({ norm, gap: 0 })), 0, dictionary(lang));
+    if (number && number.next < words.length) parsed.amount = { value: number.value, unit: words.slice(number.next) };
+  }
+  if (phraseCache.size > 5000) phraseCache.clear();
+  phraseCache.set(key, parsed);
+  return parsed;
+}
+
+function wantedWords(text: string, lang: Lang): string[] {
+  return text.trim().split(/\s+/).flatMap((word) => {
+    const tokens = tokenize(word, lang).map((token) => token.norm);
+    if (word.endsWith("*") && tokens.length) tokens[tokens.length - 1] += "*";
+    return tokens;
+  });
+}
+
+function findPhrase(answer: Answer, phrase: Phrase, ruling = false): Match[] {
+  const matches: Match[] = [];
+  for (let i = 0; i < answer.said.length; i++) {
+    const parts: [number, number][] = [];
+    const limit = answer.thoughtEnd(i + 1);
+    for (const term of phrase.terms) {
+      const next = parts.length ? answer.nextWords(parts[parts.length - 1][1], limit, term) : answer.nextWords(i, i + 1, term);
+      if (!next) break;
+      parts.push(next);
+    }
+    if (!parts.length || parts.length < phrase.terms.length) continue;
+    const last = parts[parts.length - 1];
+    const saysNoItself = parts.some(([a, b]) => answer.has(["no", "noAfter", "notNo"], a, b));
+    const denied = !saysNoItself && answer.isDenied(i, last[0], last[1], ruling);
+    matches.push({ parts, why: denied || answer.isTakenBack(i) ? "denied" : null });
+  }
+  return matches;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Amounts
+
+function findAmounts(answer: Answer, amounts: Amount[], limit: Point["limit"]): Match[] {
+  if (!amounts.length) return [];
+  const { said, words } = answer;
+  const groups = readNumbers(said, words);
+  const unitEnd = (from: number, value?: number) => {
+    for (const amount of amounts) {
+      if (value !== undefined && amount.value !== value) continue;
+      const end = answer.wordsAt(from, [amount.unit]);
+      if (end !== null && !said[from].gap) return { end, amount };
+    }
+    return null;
+  };
+  const joins = (i: number) => i >= 0 && i < said.length && words.or.has(said[i].norm);
+
+  return groups.flatMap((group, g) => {
+    const accepted = group.values.flatMap((value) => unitEnd(group.end, value) ?? [])[0];
+    if (!accepted) return [];
+    const { amount, end } = accepted;
+    const units = amounts.filter((other) => other.value === amount.value).map((other) => other.unit);
+    const safe = (value: number) =>
+      limit === "min" ? value >= amount.value : limit === "max" ? value <= amount.value : value === amount.value;
+
+    // "One foot or two feet", "two feet or three": the other amount has to be fine too.
+    const others = [groups[g - 1], groups[g + 1]].filter((other, side) => {
+      if (!other) return false;
+      const [from, to] = side === 0 ? [other.end, group.start] : [end, other.start];
+      return to - from <= (side === 0 ? 3 : 1) && joins(to - 1) && !said.slice(from + 1, to + 1).some((token) => token.gap);
+    });
+    const guessing = !group.values.every(safe) || others.some((other) => {
+      if (other.values.some((value) => unitEnd(other.end, value))) return false;
+      const same = joins(other.end) || other.end >= said.length || said[other.end].gap > 0 ||
+        units.some((unit) => answer.wordsAt(other.end, [unit]) !== null);
+      return !same || !other.values.every(safe);
+    });
+
+    const wrongWay = limit && (limit === "min" ? answer.isLimited(group.start, end, "under", "underBehind") : answer.isLimited(group.start, end, "over", "overBehind"));
+    const from = answer.thoughtStart(group.start);
+    const saysNo = answer.has(["no", "noAfter"], from, answer.thoughtEnd(end));
+    const denied = answer.isDenied(group.start, group.start, end);
+    let why: Match["why"] = null;
+    if (guessing || (wrongWay && !saysNo)) why = "limit";
+    else if (!wrongWay && denied) why = limit && answer.isLimited(group.start, end, limit === "min" ? "over" : "under") ? "limit" : "denied";
+    if (answer.isTakenBack(group.start)) why = "denied";
+    return [{ parts: [[group.start, end]], why }];
+  });
+}
+
+type Heard = { norm: string; gap: number };
+
+/** Numbers in the answer. "One or two" and "two to three" are one group with two values. */
+function readNumbers(said: Heard[], words: Dictionary) {
+  const groups: { values: number[]; start: number; end: number }[] = [];
+  for (let i = 0; i < said.length; i++) {
+    let number = readNumber(said, i, words);
+    if (!number) continue;
+    const group = { values: [number.value], start: i, end: number.next };
+    for (;;) {
+      const at = group.end;
+      if (at >= said.length || said[at].gap) break;
+      number = readNumber(said, at, words) ??
+        (words.or.has(said[at].norm) && at + 1 < said.length && !said[at + 1].gap ? readNumber(said, at + 1, words) : null);
+      if (!number) break;
+      group.values.push(number.value);
+      group.end = number.next;
+    }
+    groups.push(group);
+    i = group.end - 1;
+  }
+  return groups;
+}
+
+/** Reads one whole number, so "twenty-two feet" is 22 and never "two feet". */
+function readNumber(said: Heard[], from: number, words: Dictionary): { value: number; next: number } | null {
+  const valueAt = (i: number) => (i < said.length && (i === from || !said[i].gap) ? numberValue(said[i].norm, words) : null);
+  if (words.article.has(said[from].norm)) {
+    const next = valueAt(from + 1);
+    if (next !== null && next < 100) return next === 0.5 ? { value: 0.5, next: from + 2 } : null;
+    if (next === null) return { value: 1, next: from + 1 };
+  }
+  let total = 0;
+  let digit: number | null = null;
+  let i = from;
+  for (let value = valueAt(i); value !== null; value = valueAt(i)) {
+    if (/\d/.test(said[i].norm)) {
+      if (i > from) break;
+      return { value, next: said[i + 1] && words.numberOf.has(said[i + 1].norm) ? i + 2 : i + 1 };
+    }
+    if (words.times.has(said[i].norm)) {
+      total += (digit ?? 1) * value;
+      digit = null;
+    } else if (value === 20 && digit === 4 && words.fourTwenties) {
+      total += 80;
+      digit = null;
+    } else if (value >= 10) {
+      const continues = total % 100 === 0 || (words.fourTwenties && value < 20 && (total % 100 === 60 || total % 100 === 80));
+      if (digit !== null || !continues) break;
+      total += value;
+    } else if (value === 0.5) {
+      if (i > from) break;
+      return { value, next: words.article.has(said[i + 1]?.norm) ? i + 2 : i + 1 };
+    } else {
+      if (digit !== null || total % 10 !== 0) break;
+      digit = value;
+    }
+    i++;
+    // "treinta y dos", "one hundred and sixty", "one and a half"
+    if (i < said.length && !said[i].gap && words.numberAnd.has(said[i].norm)) {
+      const at = words.article.has(said[i + 1]?.norm) ? i + 2 : i + 1;
+      const next = valueAt(at);
+      if (next === 0.5) return { value: total + (digit ?? 0) + 0.5, next: at + 1 };
+      if (at === i + 1 && next !== null && digit === null && next < total && !/\d/.test(said[at].norm)) i++;
+    }
+  }
+  if (i === from) return null;
+  const linked = i + 1 < said.length && !said[i].gap && words.numberOf.has(said[i].norm);
+  return { value: total + (digit ?? 0), next: linked ? i + 1 : i };
+}
+
+function numberValue(norm: string, words: Dictionary): number | null {
+  const known = words.numbers.get(norm);
+  if (known !== undefined) return known;
+  if (/^\d+\/\d+$/.test(norm)) {
+    const [top, bottom] = norm.split("/").map(Number);
+    return bottom ? top / bottom : null;
+  }
+  if (/^\d{1,3}(,\d{3})+$/.test(norm)) return Number(norm.replaceAll(",", ""));
+  return /^\d+([.,]\d+)?$/.test(norm) ? Number(norm.replace(",", ".")) : null;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The answer, with everything that changes what its words mean
+
+type Kind = "no" | "noAfter" | "notNo" | "next" | "after" | "before" | "beforeBehind" | "first" | "under" | "underBehind" | "over" | "overBehind" | "about" | "takeBack";
+type Mark = { kinds: Set<Kind>; start: number; end: number };
+type Answer = ReturnType<typeof listen>;
+
+/** How many words can stand between "before" and the action it belongs to: "before I get out". */
+const REACH = 2;
+
+function listen(transcript: string, lang: Lang) {
+  const words = dictionary(lang);
+  const said = withoutFillers(tokenize(transcript, lang), words);
+  const same = lang === "ko" ? sameKoreanWord : sameWord;
+  const rowAt = (i: number, row: string[], acrossCommas = false) =>
+    i + row.length <= said.length &&
+    row.every((wanted, j) => same(said[i + j].norm, wanted) && (j === 0 || said[i + j].gap <= (acrossCommas ? 1 : 0)));
+
+  /** Where the words end if one of the rows starts at `i`. */
+  const wordsAt = (i: number, rows: string[][]): number | null => {
+    const row = rows.find((candidate) => rowAt(i, candidate));
+    return row ? i + row.length : null;
+  };
+
+  const marks: Mark[] = [];
+  for (let i = 0; i < said.length; ) {
+    let best: Dictionary["marks"][number] | null = null;
+    for (const mark of words.marks) {
+      if (mark.row.length > (best?.row.length ?? 0) && rowAt(i, mark.row, lang === "ru")) best = mark;
+    }
+    if (best) marks.push({ kinds: best.kinds, start: i, end: i + best.row.length });
+    i += best?.row.length ?? 1;
+  }
+  const has = (kinds: Kind[], from: number, to: number) =>
+    marks.some((mark) => mark.start >= from && mark.end <= to && kinds.some((kind) => mark.kinds.has(kind)));
+
+  const starts = said.map((token, i) =>
+    (token.gap > 0 && !(lang === "ru" && token.gap === 1 && /^(что|чтобы|как)$/.test(token.norm))) ||
+    marks.some((mark) => mark.start === i && mark.kinds.has("next")) ||
+    (lang === "ko" && i > 0 && koreanThoughtEnds(said[i - 1].norm, token.norm)));
+  const thoughtStart = (i: number) => {
+    while (i > 0 && !starts[i]) i--;
+    return i;
+  };
+  const thoughtEnd = (i: number) => {
+    while (i < said.length && !starts[i]) i++;
+    return i;
+  };
+
+  // Pieces between punctuation. A lone "no" between two of them takes back the one before it.
+  const pieces: [number, number][] = [];
+  said.forEach((token, i) => (i === 0 || token.gap ? pieces.push([i, i + 1]) : (pieces[pieces.length - 1][1] = i + 1)));
+  const isMark = ([from, to]: [number, number], kind: Kind) =>
+    marks.some((mark) => mark.start === from && mark.end === to && mark.kinds.has(kind));
+  const takenBack = pieces.map((_, p) => {
+    let next = p + 1;
+    while (next < pieces.length - 1 && isMark(pieces[next], "takeBack") && !said[pieces[next][1] - 1].asked) next++;
+    return next > p + 1 && !isMark(pieces[p], "takeBack");
+  });
+
+  return {
+    lang, said, words, has, thoughtStart, thoughtEnd,
+
+    wordsAt,
+    /** The first place from `from` where one of the rows starts, before `limit`. */
+    nextWords(from: number, limit: number, rows: string[][]): [number, number] | null {
+      for (let i = from; i < limit; i++) {
+        const end = wordsAt(i, rows);
+        if (end !== null) return [i, end];
+      }
+      return null;
+    },
+    spans: (match: Match): Span[] => match.parts.map(([from, to]) => ({ start: said[from].start, end: said[to - 1].end })),
+
+    /** Is there a no in the same thought? For words that rule an answer out, "I don't wait" is a no too. */
+    isDenied: (first: number, last: number, end: number, ruling = false) =>
+      has(ruling ? ["no", "notNo"] : ["no"], thoughtStart(first), last) || has(["noAfter"], end, thoughtEnd(end)),
+    isTakenBack: (i: number) => takenBack[pieces.findIndex(([from, to]) => i >= from && i < to)],
+
+    /** Is the amount at [start, end) turned into a maximum (or a minimum)? */
+    isLimited(start: number, end: number, ahead: Kind, behind?: Kind): boolean {
+      let at = start;
+      for (let mark = marks.find((m) => m.end === at); mark && said[at].gap < 2; mark = marks.find((m) => m.end === at)) {
+        if (mark.kinds.has(ahead)) return true;
+        if (!mark.kinds.has("about")) break;
+        at = mark.start;
+      }
+      if (!behind) return false;
+      const stop = thoughtEnd(end);
+      const next = pieces.find(([from]) => from === stop);
+      return has([behind], end, stop) || (next !== undefined && isMark(next, behind));
+    },
+
+    /**
+     * Where the action comes in the order of events, which isn't always where it comes in the
+     * sentence. In "before I get out I tell him", "before" belongs to the first action after it.
+     */
+    when(start: number, end: number, actions: number[]): number {
+      const far = said.length + 1;
+      const from = thoughtStart(start);
+      const lead = marks.findLast((mark) => mark.start >= from && mark.end <= start && start - mark.end <= REACH &&
+        (mark.kinds.has("after") || mark.kinds.has("before") || mark.kinds.has("first")) &&
+        !actions.some((action) => action >= mark.end && action < start));
+      const tail = marks.find((mark) => mark.start === end && !said[end].gap && (mark.kinds.has("beforeBehind") || mark.kinds.has("first")));
+      if (tail?.kinds.has("beforeBehind") || lead?.kinds.has("before")) return start + far;
+      if (lead?.kinds.has("after")) return start - 2 * far;
+      return lead || tail ? start - far : start;
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Word lists, prepared once per language
+
+const MARKS: Kind[] = ["no", "noAfter", "notNo", "next", "after", "before", "beforeBehind", "first", "under", "underBehind", "over", "overBehind", "about", "takeBack"];
+
+type Dictionary = {
+  marks: { row: string[]; kinds: Set<Kind> }[];
+  numbers: Map<string, number>;
+  times: Set<string>;
+  or: Set<string>;
+  numberAnd: Set<string>;
+  numberOf: Set<string>;
+  article: Set<string>;
+  filler: Set<string>;
+  fourTwenties: boolean;
+};
+const dictionaries = new Map<Lang, Dictionary>();
+
+function dictionary(lang: Lang): Dictionary {
+  const known = dictionaries.get(lang);
+  if (known) return known;
+  const words: Words = wordsFor(lang);
+  const rows = new Map<string, { row: string[]; kinds: Set<Kind> }>();
+  for (const kind of MARKS) {
+    for (const phrase of words[kind] ?? []) {
+      const row = wantedWords(phrase, lang);
+      const entry = rows.get(row.join(" ")) ?? { row, kinds: new Set<Kind>() };
+      entry.kinds.add(kind);
+      rows.set(row.join(" "), entry);
+    }
+  }
+  const set = (list: string[] = []) => new Set(list.map((word) => wantedWords(word, lang).join(" ")));
+  const made: Dictionary = {
+    marks: [...rows.values()].filter((entry) => entry.row.length),
+    numbers: new Map(Object.entries(words.numbers).map(([word, value]) => [normalize(word, lang), value])),
+    times: set(["hundred", "thousand", "mươi", "trăm", "十", "百", "千", "백"]),
+    or: set(words.or),
+    numberAnd: set(words.numberAnd),
+    numberOf: set(words.numberOf),
+    article: set(words.article),
+    filler: set(words.filler),
+    fourTwenties: lang === "fr",
+  };
+  // "육십", "이십사": Korean writes a whole number as one word.
+  if (lang === "ko") {
+    const digits = "일이삼사오육칠팔구";
+    for (let n = 10; n < 100; n++) {
+      const tens = Math.floor(n / 10);
+      made.numbers.set(normalize(`${tens > 1 ? digits[tens - 1] : ""}십${n % 10 ? digits[(n % 10) - 1] : ""}`, lang), n);
+    }
+  }
+  dictionaries.set(lang, made);
+  return made;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Words
+
+export type Token = {
   norm: string;
   start: number;
   end: number;
-  /** True when punctuation separates this token from the one before it. */
-  gap: boolean;
+  /** What stands before it: nothing, a comma (1), or the end of a sentence (2). */
+  gap: number;
+  /** A question mark follows. */
+  asked: boolean;
 };
 
 const CJK = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/u;
 const WORD = /[\p{L}\p{N}\p{M}]/u;
+const DIGIT = /\p{Nd}/u;
 const APOSTROPHE = /['\u2019\u02bc]/u;
-const JOINER = /[\s\-\u2010-\u2015/]/u;
+const JOINER = /[\s\-\u2010-\u2015/~\uff5e\u301c]/u;
+const SENTENCE_END = /[.!?;\n\u2026\u3002\uff01\uff1f\uff1b]/u;
 
 /** Vietnamese tone marks change the word ("hai" is two, "hại" is harm), so they are kept. */
 const KEEP_MARKS = new Set(["vi"]);
-
-const NEGATORS: Record<string, string[]> = {
-  en: ["not", "dont", "doesnt", "didnt", "wont", "wouldnt", "cant", "cannot", "never", "without"],
-  es: ["no", "nunca", "sin", "jamas"],
-  pt: ["nao", "nunca", "sem", "jamais"],
-  fr: ["ne", "pas", "jamais", "sans"],
-  it: ["non", "mai", "senza"],
-  de: ["nicht", "nie", "kein", "keine", "ohne"],
-  ro: ["nu", "niciodata", "fara"],
-  ru: ["не", "никогда", "без"],
-  tr: ["degil", "asla"],
-  vi: ["không", "đừng", "chưa", "chẳng"],
-  zh: ["不", "没", "别", "勿", "未"],
-  yue: ["唔", "冇", "未", "咪", "不", "别"],
-  ja: ["ない"],
-};
+/** "d'abord" is two words in French. "Don't" is one in English. */
+const SPLIT_APOSTROPHE = new Set(["fr"]);
 
 function normalize(raw: string, lang: Lang): string {
   let text = raw.normalize("NFKC").toLowerCase().replace(/['\u2019\u02bc]/gu, "");
@@ -48,33 +454,48 @@ function normalize(raw: string, lang: Lang): string {
 
 export function tokenize(text: string, lang: Lang): Token[] {
   const tokens: Token[] = [];
-  let gap = false;
+  let gap = 0;
   let start = -1;
-
+  const push = (from: number, to: number, norm = normalize(text.slice(from, to), lang)) => {
+    if (!norm) return;
+    tokens.push({ norm, start: from, end: to, gap, asked: false });
+    gap = 0;
+  };
   const flush = (end: number) => {
     if (start < 0) return;
-    const norm = normalize(text.slice(start, end), lang);
-    if (norm) {
-      tokens.push({ norm, start, end, gap });
-      gap = false;
-    }
+    const tail = lang === "ko" ? KOREAN_TAIL.exec(text.slice(start, end)) : null;
+    if (tail?.index) push(start, start + tail.index);
+    push(tail?.index ? start + tail.index : start, end);
     start = -1;
   };
 
   for (let i = 0; i < text.length; ) {
     const char = String.fromCodePoint(text.codePointAt(i)!);
     const next = i + char.length;
+    const before = text[i - 1] ?? "";
+    const after = text[next] ?? "";
     if (CJK.test(char)) {
       flush(i);
-      tokens.push({ norm: normalize(char, lang), start: i, end: next, gap });
-      gap = false;
-    } else if (WORD.test(char) || (APOSTROPHE.test(char) && start >= 0 && WORD.test(text[next] ?? ""))) {
+      push(i, next);
+    } else if (WORD.test(char)) {
+      // "2ft" is a number and a unit.
+      if (start >= 0 && WORD.test(before) && DIGIT.test(before) !== DIGIT.test(char)) flush(i);
       if (start < 0) start = i;
-    } else if (/[.,]/.test(char) && /\d/.test(text[i - 1] ?? "") && /\d/.test(text[next] ?? "")) {
-      // A decimal point: keep "2.5" as one token so it never reads as "2" or "5".
+    } else if (DIGIT.test(before) && /['\u2019\u2032]/u.test(char)) {
+      flush(i);
+      push(i, next, "ft");
+    } else if (DIGIT.test(before) && /["\u201d\u2033]/u.test(char)) {
+      flush(i);
+      push(i, next, "inches");
+    } else if (/[.,/]/.test(char) && DIGIT.test(before) && DIGIT.test(after)) {
+      // "2.5" and "1/2" are one number, so they never read as "2" or "5".
+    } else if (APOSTROPHE.test(char) && WORD.test(before) && WORD.test(after)) {
+      if (SPLIT_APOSTROPHE.has(lang)) flush(i);
     } else {
       flush(i);
-      if (!JOINER.test(char)) gap = true;
+      if (/[?\uff1f]/.test(char) && tokens.length) tokens[tokens.length - 1].asked = true;
+      if (SENTENCE_END.test(char)) gap = 2;
+      else if (!JOINER.test(char)) gap = Math.max(gap, 1);
     }
     i = next;
   }
@@ -82,64 +503,33 @@ export function tokenize(text: string, lang: Lang): Token[] {
   return tokens;
 }
 
-function sameToken(said: string, wanted: string): boolean {
+function withoutFillers(tokens: Token[], words: Dictionary): Token[] {
+  const kept: Token[] = [];
+  let gap = 0;
+  for (const token of tokens) {
+    gap = Math.max(gap, token.gap);
+    if (words.filler.has(token.norm)) continue;
+    kept.push({ ...token, gap });
+    gap = 0;
+  }
+  return kept;
+}
+
+function sameWord(said: string, wanted: string): boolean {
   return wanted.endsWith("*") ? said.startsWith(wanted.slice(0, -1)) : said === wanted;
 }
 
-type Term = { tokens: string[]; negative: boolean };
+// Korean glues particles to words and links thoughts with word endings.
+const KOREAN_PARTICLE = /^(은|는|이|가|을|를|에|에는|에서|에게|한테|께|로|으로|요|이요|이에요|예요|에요|입니다|이고|부터|만|도|의|씩)$/;
+const KOREAN_TAIL = /(?:(?:이상|이하|이내|미만|정도|쯤)(?:은|는|이|가|을|를|에|로|으로|요|이요|이에요|예요|입니다|이고)?|(?<=피트|센티|미터|인치)이?나)$/;
+const KOREAN_LINK = /(고|서|면|지만|니까|는데|며|다음|다음에|후에|뒤에)$/;
 
-function parseTerm(term: string, lang: Lang, negators: Set<string>): Term {
-  const wildcard = term.trim().endsWith("*");
-  const tokens = tokenize(term, lang).map((token) => token.norm);
-  if (wildcard && tokens.length) tokens[tokens.length - 1] += "*";
-  return { tokens, negative: negators.has(tokens[0] ?? "") };
+function sameKoreanWord(said: string, wanted: string): boolean {
+  return sameWord(said, wanted) || (said.startsWith(wanted) && KOREAN_PARTICLE.test(said.slice(wanted.length)));
 }
 
-/** Finds a phrase that was actually asserted: "I get out", but not "I don't get out". */
-function findTerm(said: Token[], term: Term, negators: Set<string>): Span | null {
-  if (!term.tokens.length) return null;
-  for (let i = 0; i + term.tokens.length <= said.length; i++) {
-    const matches = term.tokens.every(
-      (wanted, j) => sameToken(said[i + j].norm, wanted) && (j === 0 || !said[i + j].gap),
-    );
-    if (!matches) continue;
-    if (!term.negative && isNegated(said, i, negators)) continue;
-    return { start: said[i].start, end: said[i + term.tokens.length - 1].end };
-  }
-  return null;
-}
-
-function isNegated(said: Token[], index: number, negators: Set<string>): boolean {
-  for (let back = 0; back < 2; back++) {
-    if (said[index - back]?.gap) return false;
-    const previous = said[index - back - 1];
-    if (!previous) return false;
-    if (negators.has(previous.norm)) return true;
-  }
-  return false;
-}
-
-export function checkAnswer(transcript: string, points: Point[], lang: Lang): CheckResult {
-  const said = tokenize(transcript, lang);
-  const negators = new Set(
-    [...(NEGATORS[lang] ?? []), ...NEGATORS.en].map((word) => normalize(word, lang)),
-  );
-
-  const hits: CheckResult["hits"] = [];
-  const missed: string[] = [];
-  for (const point of points) {
-    let spans: Span[] | null = null;
-    for (const alternative of point.accept) {
-      const found = alternative
-        .split("+")
-        .map((term) => findTerm(said, parseTerm(term, lang, negators), negators));
-      if (found.length && found.every((span) => span !== null)) {
-        spans = found as Span[];
-        break;
-      }
-    }
-    if (spans) hits.push({ point: point.id, spans });
-    else missed.push(point.id);
-  }
-  return { passed: points.length > 0 && missed.length === 0, hits, missed };
+function koreanThoughtEnds(previous: string, next: string): boolean {
+  if (/^(보고|신고|경고|사고)$/.test(previous)) return false;
+  // "나가면 안 돼요": the no belongs to the word before it.
+  return KOREAN_LINK.test(previous) && !(previous.endsWith("면") && /^(안|않)/.test(next));
 }

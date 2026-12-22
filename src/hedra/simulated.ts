@@ -39,8 +39,9 @@ function written(): Written {
     noticed: ["The ladder is the only way out of the trench."],
     title,
     lines: lines.map(({ id, text }) => ({ id, text })),
-    questions: questions.map(({ id, text, covers, points, right, wrong }) => ({
-      id, text, covers, right, wrong, points: points.map(({ id, en, accept }) => ({ id, en, accept })),
+    questions: questions.map(({ id, text, covers, points, inOrder = false, refuse = [], right, wrong }) => ({
+      id, text, covers, inOrder, refuse, right, wrong,
+      points: points.map(({ id, en, limit, accept }) => ({ id, en, limit: limit ?? "none", accept })),
     })),
   };
 }
@@ -50,8 +51,8 @@ function translated(lang: SampleLang): Translated {
   return {
     title,
     lines: lines.map(({ id, text }) => ({ id, text })),
-    questions: questions.map(({ id, text, points, right, wrong }) => ({
-      id: `q-${id}`, text, right, wrong, points: points.map(({ id, label, accept }) => ({ id, label, accept })),
+    questions: questions.map(({ id, text, points, refuse = [], right, wrong }) => ({
+      id: `q-${id}`, text, refuse, right, wrong, points: points.map(({ id, label, accept }) => ({ id, label, accept })),
     })),
   };
 }

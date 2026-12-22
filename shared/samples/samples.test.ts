@@ -47,6 +47,8 @@ describe("built-in talks", () => {
 });
 
 it("gives the sign-off rule a new version whenever it changes", () => {
-  const now = createHash("sha256").update(readFileSync("shared/answerCheck.ts")).digest("hex");
-  expect(now, `answerCheck.ts changed. Raise the version in shared/rule.ts and set sha256 to ${now}`).toBe(RULE.sha256);
+  const hash = createHash("sha256");
+  for (const file of RULE.files) hash.update(readFileSync(file));
+  const now = hash.digest("hex");
+  expect(now, `The rule changed. Raise the version in shared/rule.ts and set sha256 to ${now}`).toBe(RULE.sha256);
 });

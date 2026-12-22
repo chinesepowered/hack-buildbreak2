@@ -1,6 +1,7 @@
 import { language } from "../../shared/languages";
-import type { Span } from "../../shared/types";
+import type { Span, Why } from "../../shared/types";
 import { formatTime } from "../lib/format";
+import { problems, wrongWords } from "../lib/reasons";
 import { Marked, Sticker } from "./bits";
 
 export type Answered = {
@@ -8,7 +9,8 @@ export type Answered = {
   by: "voice" | "typed";
   passed: boolean;
   hits: { point: string; en: string; spans: Span[] }[];
-  missed: { point: string; en: string }[];
+  missed: { point: string; en: string; why: Why; spans: Span[] }[];
+  ruledOut: Span[];
 };
 export type CrewMember = {
   name: string;
@@ -51,10 +53,10 @@ export function CrewRow({ member, questions, saying, onSettle }: {
           <p className="row-wait">Thinking about question {member.question + 1}…</p>
         ) : last ? (
           <>
-            <p className="row-words"><Marked text={last.transcript} lang={member.language} spans={last.hits.flatMap((hit) => hit.spans)} /></p>
+            <p className="row-words"><Marked text={last.transcript} lang={member.language} spans={last.hits.flatMap((hit) => hit.spans)} wrong={wrongWords(last)} /></p>
             <ul className="facts">
               {last.hits.map((hit) => <li key={hit.point} data-hit="yes">{hit.en}</li>)}
-              {last.missed.map((miss) => <li key={miss.point} data-hit="no">{miss.en}</li>)}
+              {problems(last).map((problem) => <li key={problem} data-hit="no">{problem}</li>)}
             </ul>
           </>
         ) : (

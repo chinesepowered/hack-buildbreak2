@@ -1,6 +1,7 @@
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "../../convex/_generated/api";
 import { language } from "../../shared/languages";
+import { problems } from "./reasons";
 
 export type TalkRecord = NonNullable<FunctionReturnType<typeof api.talks.record>>;
 
@@ -14,12 +15,12 @@ export function recordToCsv(record: TalkRecord): string {
       member.name, member.practice ? "yes" : "no", language(member.language).english, member.status,
       member.signedAt ? new Date(member.signedAt).toISOString() : "", member.signedBy ?? "",
     ];
-    if (!member.answers.length) rows.push([...who, "", "", "", "", "", record.rule]);
+    if (!member.answers.length) rows.push([...who, "", "", "", "", "", ""]);
     for (const answer of member.answers) {
       rows.push([
         ...who, answer.question, answer.transcript,
-        answer.hits.map((hit) => hit.en).join("; "), answer.missed.map((miss) => miss.en).join("; "),
-        new Date(answer.at).toISOString(), record.rule,
+        answer.hits.map((hit) => hit.en).join("; "), problems(answer).join("; "),
+        new Date(answer.at).toISOString(), answer.rule,
       ]);
     }
   }

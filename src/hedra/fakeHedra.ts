@@ -86,13 +86,15 @@ export const WRITTEN = {
   ],
   questions: [
     {
-      id: "way", text: "You need to get past dock two. Which way do you go?", covers: "ice",
-      points: [{ id: "around", en: "Around the cones", accept: ["around", "go round", "outside the cones"] }],
+      id: "way", text: "You need to get past dock two. Which way do you go?", covers: "ice", inOrder: false,
+      points: [{ id: "around", en: "Around the cones", limit: "none", accept: ["around", "go round", "outside the cones"] }],
+      refuse: ["between the cones", "jump over"],
       right: "I go around the cones.", wrong: "Straight through the middle.",
     },
     {
-      id: "wheels", text: "A truck just backed in. What do you do before you step inside?", covers: "chock",
-      points: [{ id: "chocks", en: "Chock the wheels", accept: ["chock*", "block + wheel*"] }],
+      id: "wheels", text: "A truck just backed in. What do you do before you step inside?", covers: "chock", inOrder: false,
+      points: [{ id: "chocks", en: "Chock the wheels", limit: "none", accept: ["chock*", "block + wheel*"] }],
+      refuse: [],
       right: "I chock the wheels.", wrong: "I open the doors.",
     },
   ],
@@ -109,11 +111,13 @@ export const TRANSLATED = {
     {
       id: "q-way", text: "Tiene que pasar el muelle dos. ¿Por dónde pasa?",
       points: [{ id: "around", label: "Por fuera de los conos", accept: ["por fuera", "rodeo", "alrededor"] }],
+      refuse: ["entre los conos", "brinco"],
       right: "Paso por fuera de los conos.", wrong: "Derecho por el medio.",
     },
     {
       id: "q-wheels", text: "Acaba de llegar un camión. ¿Qué hace antes de entrar?",
       points: [{ id: "chocks", label: "Poner las calzas", accept: ["calza*", "calzo*", "bloque* + rueda*"] }],
+      refuse: [],
       right: "Le pongo calzas a las ruedas.", wrong: "Abro las puertas.",
     },
   ],

@@ -44,7 +44,6 @@
 .row[data-status="needs_person"] .row-initial { background: var(--orange); }
 .row-said { min-width: 0; }
 .row-words { font-size: 1.125rem; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
-.row-words mark, .tester-said mark, .sheet mark { border-bottom: 3px solid #2fae6b; font-weight: 700; }
 .row-said .facts { margin-top: 0.3rem; }
 .row-live { font-size: 1.125rem; font-weight: 600; line-height: 1.35; }
 .row-live i { display: inline-block; width: 3px; height: 1.05em; margin-left: 3px; background: var(--orange); vertical-align: text-bottom; animation: caret 0.8s steps(2) infinite; }
@@ -60,6 +59,7 @@
 .board-practice { margin-top: 1rem; }
 .asked { margin-top: 2.25rem; }
 .asked h2 { font-size: 1.5rem; }
+.asked-order { color: var(--ink-2); font-size: 0.9375rem; }
 .asked ol { display: grid; margin-top: 0.6rem; border-top: 2px solid var(--ink); }
 .asked ol > li { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 0.25rem 1.5rem; padding: 0.7rem 0; border-bottom: 1px solid var(--line); }
 .board-empty { display: flex; align-items: center; gap: 1.75rem; overflow: hidden; padding: 0 1.75rem; border-radius: var(--radius); background: var(--white); }

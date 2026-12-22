@@ -1,5 +1,6 @@
 import { ConvexError, v } from "convex/values";
 import { checkAnswer } from "../shared/answerCheck";
+import { RULE } from "../shared/rule";
 import { MAX_MISSES } from "../shared/review";
 import type { PublicBriefing } from "../shared/types";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -153,7 +154,7 @@ export async function judge(
   }
 
   const said = transcript.trim().slice(0, MAX_TRANSCRIPT);
-  const result = checkAnswer(said, question.points, member.language);
+  const result = checkAnswer(said, question, member.language);
   const fact = (id: string) => question.points.find((point) => point.id === id)!;
   await ctx.db.insert("answers", {
     talkId: member.talkId,
@@ -164,7 +165,9 @@ export async function judge(
     by,
     passed: result.passed,
     hits: result.hits.map((hit) => ({ ...hit, en: fact(hit.point).en })),
-    missed: result.missed.map((id) => ({ point: id, en: fact(id).en })),
+    missed: result.missed.map((miss) => ({ ...miss, en: fact(miss.point).en })),
+    ruledOut: result.ruledOut,
+    rule: RULE.version,
   });
   await showWords(ctx, member._id, "");
 

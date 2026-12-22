@@ -1,6 +1,5 @@
 import { ConvexError, v } from "convex/values";
 import { SAMPLE_LANGUAGES } from "../shared/languages";
-import { RULE } from "../shared/rule";
 import { SAMPLES, SAMPLE_IDS, samplePlayback, sampleScript } from "../shared/samples";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -34,7 +33,6 @@ export async function createTalk(
     ...fields,
     code,
     keyHash,
-    rule: RULE.version,
     expiresAt: Date.now() + LIFETIME_MS,
   });
   return { talkId, code };
@@ -94,8 +92,8 @@ function crewOf(ctx: QueryCtx, talkId: Id<"talks">) {
 }
 
 function answerForSupervisor(answer: Doc<"answers">) {
-  const { questionId, question, transcript, by, passed, hits, missed, _creationTime } = answer;
-  return { questionId, question, transcript, by, passed, hits, missed, at: _creationTime };
+  const { questionId, question, transcript, by, passed, hits, missed, ruledOut, rule, _creationTime } = answer;
+  return { questionId, question, transcript, by, passed, hits, missed, ruledOut, rule, at: _creationTime };
 }
 
 /** Everything on the supervisor's board. Null when the link is wrong or the talk has expired. */
@@ -117,7 +115,6 @@ export const board = query({
         place: talk.place ?? null,
         source: talk.source,
         status: talk.status,
-        rule: talk.rule,
         practiceStarted: talk.practiceStarted ?? false,
         startedAt: talk._creationTime,
         expiresAt: talk.expiresAt,
@@ -126,6 +123,7 @@ export const board = query({
         questions: english?.script.questions.map((question) => ({
           text: question.en,
           facts: question.points.map((point) => point.en),
+          inOrder: question.inOrder ?? false,
         })) ?? [],
       },
       crew: await Promise.all(
@@ -184,7 +182,6 @@ export const record = query({
       place: talk.place ?? null,
       code: talk.code,
       source: talk.source,
-      rule: talk.rule,
       startedAt: talk._creationTime,
       expiresAt: talk.expiresAt,
       lines: briefing?.script.lines.map((line) => line.en) ?? [],

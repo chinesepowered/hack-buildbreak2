@@ -129,7 +129,7 @@ describe("translating a talk", () => {
     const { engine } = await connect(KEY);
     const { script: english } = await writeTalk(engine, PHOTO, "Ice by dock two.");
     const { script } = await translateTalk(engine, english, "es");
-    expect(checkAnswer("Pongo los chocks", script.questions[1].points, "es").passed).toBe(true);
+    expect(checkAnswer("Pongo los chocks", script.questions[1], "es").passed).toBe(true);
   });
 
   it("refuses a translation that lost a line", async () => {

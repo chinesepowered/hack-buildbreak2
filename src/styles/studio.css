@@ -83,6 +83,7 @@
 .review-facts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem 1rem; padding: 0 0.8rem; font-size: 1rem; font-weight: 400; }
 .fact summary { cursor: pointer; }
 .fact summary b { color: var(--green); }
+.fact[data-tone="bad"] summary b { color: var(--red); }
 .fact summary span { color: var(--ink-2); font-size: 0.9375rem; text-decoration: underline; text-underline-offset: 0.2em; }
 .fact[open] { flex-basis: 100%; }
 .fact textarea { width: 100%; margin-top: 0.4rem; padding: 0.6rem 0.8rem; border: 2px solid var(--line); border-radius: 9px; }
@@ -93,7 +94,6 @@
 .selftest li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; padding: 0.45rem 0.8rem; border-radius: 8px; background: var(--red-soft); }
 .selftest li[data-passed="true"] { background: var(--green-soft); }
 .selftest li[data-works="false"] { box-shadow: inset 0 0 0 2.5px var(--red); }
-.selftest mark { border-bottom: 3px solid #2fae6b; font-weight: 700; }
 
 .languages { display: grid; gap: 1.25rem; }
 .languages h2 span { color: var(--ink-2); font: 500 1rem/1 var(--body); }
