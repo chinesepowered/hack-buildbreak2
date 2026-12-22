@@ -31,6 +31,7 @@
 
 .rule-page > .rule-history { padding-block: 5rem; }
 .rule-history > p { max-width: 46rem; margin-top: 1.2rem; }
+.rule-history > p + p { margin-top: 0.8rem; }
 .rule-history > ol { margin-top: 2.5rem; border-top: 4px solid var(--ink); }
 .rule-history > ol > li { display: grid; grid-template-columns: 8rem minmax(0, 1fr) 13rem; gap: 1rem 2.5rem; padding: 2rem 0; border-bottom: 1px solid var(--line); }
 .version-name b { display: block; font: 800 3.4rem/0.9 var(--head); }
@@ -43,10 +44,11 @@
 .rule-history .version-trail { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin-top: 1rem; font-size: 0.9375rem; }
 .version-trail code { overflow-wrap: anywhere; }
 .rule-history dl { display: grid; align-content: start; gap: 1.1rem; }
-.rule-history dl div { display: flex; flex-direction: column-reverse; }
+.rule-history dl div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
 .rule-history dt { font-size: 0.9375rem; }
-.rule-history dd { font: 800 3rem/1 var(--head); color: var(--green); }
+.rule-history dd { font: 800 3rem/1 var(--head); }
 .rule-history dl div[data-bad="true"] dd { color: var(--red); }
+.rule-history .version-untested { margin: 0.4rem 0 0; color: var(--ink-2); }
 .rule-history dd span { color: var(--ink-2); font-size: 1.375rem; }
 
 @media (max-width: 900px) {

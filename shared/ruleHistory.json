@@ -1,19 +1,66 @@
 {
   "answers": {
-    "wrong": 231,
-    "right": 224
+    "wrong": 461,
+    "right": 458
+  },
+  "newest": {
+    "wrong": 80,
+    "right": 80
   },
   "versions": [
+    {
+      "version": "v5",
+      "date": "2026-12-22T03:56:42+00:00",
+      "commit": "9844ee7eee87bc28876185be597bc17db081a46a",
+      "sha256": "7946b3d35e999b9e5944f6834c6ab9cbfe0348e6e076379876852099c191d62f",
+      "title": "Ifs and maybes, wherever they stand",
+      "why": "The newest reviewer's answers found one that got through version 4: “I get out, and if the boss is around, well, I tell him.” That isn't a promise to tell anyone. A condition now counts wherever it stands, unless it's about the danger itself. Version 5 was fixed on those answers, so it has no score on new ones yet.",
+      "wrongSignedOff": 0,
+      "rightRefused": 0,
+      "unseen": null,
+      "entire": {
+        "checkpoint": "01MADY9WJP7DEMPF335V33NV3R",
+        "goal": null,
+        "reviews": []
+      }
+    },
+    {
+      "version": "v4",
+      "date": "2026-12-22T03:44:35+00:00",
+      "commit": "8abbc623832d2aa8d9f0c52719358e13b7006ead",
+      "sha256": "9a4a7045c7840989c9f1c6f7030aff1314d64c7b0a44ac9633a4e16c01b74877",
+      "title": "Nothing else comes first",
+      "why": "A second reviewer never saw the rule and wrote what a crew would say. Version 3 turned away 25 of the 112 right answers, so version 4 knows far more everyday words. It also stopped accepting “I lay this pipe, then I get out”.",
+      "wrongSignedOff": 28,
+      "rightRefused": 13,
+      "unseen": {
+        "wrongSignedOff": 1,
+        "rightRefused": 10
+      },
+      "entire": {
+        "checkpoint": "01MADXKQ496ZQQQJCJ4FTW909X",
+        "goal": null,
+        "reviews": [
+          {
+            "task": "Write real crew answers",
+            "brief": "Write down what real construction workers would say out loud when a phone asks them four safety questions, right answers and wrong ones, without looking at how the answers are judged."
+          }
+        ]
+      }
+    },
     {
       "version": "v3",
       "date": "2026-12-22T03:09:50+00:00",
       "commit": "3076ac605656df3233d6af415ce9c3b102d9754c",
       "sha256": "a4052570e37345763cf0a160164b01d0ac0423bac58316903544cc326d248ecd",
       "title": "Ifs, ors and “one's plenty”",
-      "why": "The reviewer's list showed what version 2 still got wrong: “they say two feet, but one's plenty”, “come out first, or tell the foreman first?”, “use it for now”. It also refused people who said it their own way, like “I'm leaving the trench”. Version 3 learns each kind of mistake, not each sentence.",
-      "wrongSignedOff": 0,
-      "rightRefused": 0,
-      "unseen": null,
+      "why": "An independent reviewer set out to break it and found what version 2 still got wrong: “they say two feet, but one's plenty”, “come out first, or tell the foreman first?”, “use it for now”. Version 3 learns each kind of mistake, not each sentence.",
+      "wrongSignedOff": 42,
+      "rightRefused": 57,
+      "unseen": {
+        "wrongSignedOff": 1,
+        "rightRefused": 14
+      },
       "entire": {
         "checkpoint": "01MADVM2CB021358GGCQ97QC14",
         "goal": null,
@@ -26,15 +73,12 @@
       "commit": "b27057ad0c0ef25aa4c3a764c35c62adbcdc775f",
       "sha256": "7a0b1d9c32632a9850b3b005b0202570dd60bdb1793c82fbecc0ee905b816276",
       "title": "What the words do to each other",
-      "why": "We attacked version 1 with wrong answers and it signed off almost all of them: “I tell my supervisor, then I get out”, “I don't have to get out”, “less than two feet”. Version 2 reads a no, a limit, the order and a correction. It was finished before an independent reviewer's list of answers arrived, which made that list a fair test.",
-      "wrongSignedOff": 49,
-      "rightRefused": 27,
+      "why": "We attacked version 1 with wrong answers and it signed off almost all of them: “I tell my supervisor, then I get out”, “I don't have to get out”, “less than two feet”. Version 2 hears a no, a limit, the order and a correction.",
+      "wrongSignedOff": 99,
+      "rightRefused": 83,
       "unseen": {
-        "by": "reviewer",
-        "wrong": 117,
-        "right": 109,
-        "wrongSignedOff": 23,
-        "rightRefused": 28
+        "wrongSignedOff": 3,
+        "rightRefused": 15
       },
       "entire": {
         "checkpoint": "01MADTRDFHM4KQZ5397E1FMKG9",
@@ -54,9 +98,12 @@
       "sha256": "7e9ab6acf21c39d9770f174730d2c64866c1a2e0b0ae3bdd95f610c21a2b8754",
       "title": "The right words, in any order",
       "why": "An answer passed when it had a phrase for every fact and no “don't” right in front of it. It was written before Entire was switched on, so nothing records why it was built that way.",
-      "wrongSignedOff": 196,
-      "rightRefused": 66,
-      "unseen": null,
+      "wrongSignedOff": 268,
+      "rightRefused": 143,
+      "unseen": {
+        "wrongSignedOff": 16,
+        "rightRefused": 28
+      },
       "entire": null
     }
   ]

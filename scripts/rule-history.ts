@@ -5,19 +5,21 @@
  *   pnpm rule:history --write   fill it in, after adding a new version's commit, title and reason
  *
  * Each version is rebuilt from its own git commit, checked against the hash that commit declares,
- * and scored twice: on today's list of right and wrong answers, and on a reviewer's list that its
- * commit doesn't have yet. The goal behind a change, and the brief any reviewer got, are read from
- * the Entire checkpoint that belongs to the commit.
+ * and scored twice: on every answer we've collected, and on the newest reviewer's answers alone, if
+ * its commit doesn't have them yet. The goal behind a change, and the brief any reviewer got, are
+ * read from the Entire checkpoint that belongs to the commit.
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CASES, type Case } from "../shared/cases";
 import { isSampleLang } from "../shared/languages";
 
 const FILE = "shared/ruleHistory.json";
+/** Wrote what a crew would say, right and wrong, without ever seeing the rule. */
+const NEWEST_REVIEWER: Case["by"] = "crew2";
 type Version = {
   version: string;
   commit: string;
@@ -27,21 +29,25 @@ type Version = {
   sha256?: string;
   wrongSignedOff?: number;
   rightRefused?: number;
-  /** Who wrote the answers it was first tried on, and how that went. */
-  unseen?: { by: Case["by"]; wrong: number; right: number; wrongSignedOff: number; rightRefused: number } | null;
+  /** How it did on the newest reviewer's answers, unless it was written after them. */
+  unseen?: { wrongSignedOff: number; rightRefused: number } | null;
   entire?: { checkpoint: string; goal: string | null; reviews: { task: string; brief: string }[] } | null;
 };
-type History = { answers: { wrong: number; right: number }; versions: Version[] };
+type Count = { wrong: number; right: number };
+type History = { answers: Count; newest: Count; versions: Version[] };
 
 const run = (command: string, ...args: string[]) =>
   execFileSync(command, args, { encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] });
 
 // The built-in talks keep their phrases in git next to the rule, so an old version is judged with its own.
 const cases = CASES.filter((item) => isSampleLang(item.lang));
-const wrong = cases.filter((item) => item.expect === "refuse");
-const right = cases.filter((item) => item.expect === "pass");
+const newest = cases.filter((item) => item.by === NEWEST_REVIEWER);
+const wrong = (list: Case[]) => list.filter((item) => item.expect === "refuse");
+const right = (list: Case[]) => list.filter((item) => item.expect === "pass");
+const name = ({ lang, question, said }: Case) => `${lang} ${question} ${said}`;
+const count = (list: Case[]): Count => ({ wrong: wrong(list).length, right: right(list).length });
 
-async function rebuild(commit: string, unseenBy?: Case["by"]) {
+async function rebuild(commit: string) {
   const folder = mkdtempSync(join(tmpdir(), "rule-"));
   try {
     execFileSync("sh", ["-c", 'git archive "$1" shared | tar -x -C "$2"', "sh", commit, folder]);
@@ -50,31 +56,20 @@ async function rebuild(commit: string, unseenBy?: Case["by"]) {
     const { sampleScript } = await import(join(folder, "shared/samples/index.ts"));
     const hash = createHash("sha256");
     for (const file of RULE.files ?? ["shared/answerCheck.ts"]) hash.update(readFileSync(join(folder, file)));
-    const passes = ({ lang, talk, question, said }: (typeof cases)[number]) => {
+    const passes = ({ lang, talk, question, said }: Case) => {
       const asked = sampleScript(talk, lang).questions.find((item: { id: string }) => item.id === question);
       return checkAnswer(said, RULE.version === "v1" ? asked.points : asked, lang).passed;
     };
-    let unseen: Version["unseen"] = null;
-    if (unseenBy) {
-      const list = CASES.filter((item) => item.by === unseenBy);
-      const old = await import(join(folder, "shared/cases/index.ts"));
-      const known = new Set((old.CASES as Case[]).filter((item) => item.by === unseenBy).map((item) => item.said));
-      if (list.some((item) => known.has(item.said))) throw new Error(`${commit} already has answers by ${unseenBy}`);
-      const signsOff = (item: Case) => checkAnswer(item.said, old.questionOf(item), item.lang).passed;
-      const count = (expect: Case["expect"], passed: boolean) => list.filter((item) => item.expect === expect && signsOff(item) === passed).length;
-      unseen = {
-        by: unseenBy,
-        wrong: list.filter((item) => item.expect === "refuse").length, right: list.filter((item) => item.expect === "pass").length,
-        wrongSignedOff: count("refuse", true), rightRefused: count("pass", false),
-      };
-    }
+    const list = join(folder, "shared/cases/cases.json");
+    const known = new Set((existsSync(list) ? (JSON.parse(readFileSync(list, "utf8")) as Case[]) : []).map(name));
+    const score = (answers: Case[]) => ({ wrongSignedOff: wrong(answers).filter(passes), rightRefused: right(answers).filter((item) => !passes(item)) });
+    const fair = newest.some((item) => known.has(name(item))) ? null : score(newest);
     return {
-      unseen,
       version: RULE.version as string,
       declared: RULE.sha256 as string,
       sha256: hash.digest("hex"),
-      wrongSignedOff: wrong.filter(passes),
-      rightRefused: right.filter((item) => !passes(item)),
+      ...score(cases),
+      unseen: fair && { wrongSignedOff: fair.wrongSignedOff.length, rightRefused: fair.rightRefused.length },
     };
   } finally {
     rmSync(folder, { recursive: true });
@@ -88,15 +83,17 @@ function recorded(checkpoint: string, older: Version[]): NonNullable<Version["en
     const goals = [...run("entire", "checkpoint", "explain", checkpoint, "--transcript").matchAll(/"command":"echo \\"Entire-Session-Intent: (.*?)\\""/g)];
     // A session's transcript grows, so a later checkpoint still has the goals and reviews of the ones before it.
     const goal = goals.map(([, text]) => text).findLast((text) => /sign-off rule/i.test(text) && !older.some((version) => version.entire?.goal === text));
-    const known = new Set(older.flatMap((version) => version.entire?.reviews.map((review) => review.task) ?? []));
+    const reviews = (tasks as { tool_use_id: string; task_description: string }[]).map((task) => {
+      const [first] = run("entire", "checkpoint", "explain", checkpoint, "--transcript", "--task", task.tool_use_id).split("\n");
+      const brief: string = JSON.parse(first).message.content;
+      return { task: task.task_description, brief: brief.split("\n\n")[0] };
+    });
+    // Two reviewers with the same brief are listed once.
+    const known = new Set(older.flatMap((version) => version.entire?.reviews.map((review) => review.brief) ?? []));
     return {
       checkpoint,
       goal: goal ?? null,
-      reviews: (tasks as { tool_use_id: string; task_description: string }[]).filter((task) => !known.has(task.task_description)).map((task) => {
-        const [first] = run("entire", "checkpoint", "explain", checkpoint, "--transcript", "--task", task.tool_use_id).split("\n");
-        const brief: string = JSON.parse(first).message.content;
-        return { task: task.task_description, brief: brief.split("\n\n")[0] };
-      }),
+      reviews: reviews.filter(({ brief }, i) => !known.has(brief) && reviews.findIndex((other) => other.brief === brief) === i),
     };
   } catch {
     return undefined;
@@ -107,7 +104,7 @@ const history: History = JSON.parse(readFileSync(FILE, "utf8"));
 const problems: string[] = [];
 const versions: Version[] = [];
 for (const known of history.versions.toReversed()) {
-  const found = await rebuild(known.commit, known.unseen?.by);
+  const found = await rebuild(known.commit);
   const checkpoint = run("git", "log", "-1", "--format=%(trailers:key=Entire-Checkpoint,valueonly)", known.commit).trim();
   const session = checkpoint ? recorded(checkpoint, versions) : null;
   if (found.version !== known.version) problems.push(`${known.commit} holds ${found.version}, not ${known.version}`);
@@ -129,8 +126,10 @@ for (const known of history.versions.toReversed()) {
 
   console.log(`\n${known.version}  ${known.title}`);
   console.log(`  commit      ${known.commit.slice(0, 7)}, ${versions.at(-1)!.date}`);
-  console.log(`  score       signs off ${found.wrongSignedOff.length} of ${wrong.length} wrong answers, refuses ${found.rightRefused.length} of ${right.length} right ones`);
-  if (found.unseen) console.log(`  unseen      signed off ${found.unseen.wrongSignedOff} of ${found.unseen.wrong} wrong answers it had never seen, refused ${found.unseen.rightRefused} of ${found.unseen.right} right ones`);
+  const all = count(cases);
+  console.log(`  all answers signs off ${found.wrongSignedOff.length} of ${all.wrong} wrong ones, refuses ${found.rightRefused.length} of ${all.right} right ones`);
+  const fair = count(newest);
+  console.log(`  new answers ${found.unseen ? `signs off ${found.unseen.wrongSignedOff} of ${fair.wrong} wrong ones, refuses ${found.unseen.rightRefused} of ${fair.right} right ones` : "none left that it hasn't seen"}`);
   console.log(`  Entire      ${checkpoint || "none: written before Entire was switched on"}`);
   const { goal, reviews = [] } = versions.at(-1)!.entire ?? {};
   if (goal) console.log(`  goal        ${goal}`);
@@ -138,7 +137,7 @@ for (const known of history.versions.toReversed()) {
   if (process.argv.includes("--list")) for (const item of found.wrongSignedOff) console.log(`    signs off ${item.lang} “${item.said}”`);
 }
 
-const now: History = { answers: { wrong: wrong.length, right: right.length }, versions: versions.toReversed() };
+const now: History = { answers: count(cases), newest: count(newest), versions: versions.toReversed() };
 if (process.argv.includes("--write")) {
   writeFileSync(FILE, JSON.stringify(now, null, 2) + "\n");
   console.log(`\nWrote ${FILE}`);
