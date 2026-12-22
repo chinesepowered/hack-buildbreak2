@@ -5,8 +5,8 @@ import type { CheckResult, Lang, Point, Question, Span, Why } from "./types";
  * Decides whether a spoken answer covers the facts it has to cover. The whole rule in plain words:
  *
  * 1. Every fact has a list of phrases that count. The answer needs one for each fact.
- * 2. Saying no to a fact doesn't count, and neither does a maybe. "I don't have to get out", "if I
- *    get out" and "get out or tell him" aren't getting out.
+ * 2. Saying no to a fact doesn't count, and neither does a maybe. "I don't have to get out", "get out
+ *    or tell him" and "I tell him if he's around" aren't promises.
  * 3. Amounts are compared as numbers, and a limit only works one way. "Less than two feet", "one or
  *    two feet" and "two feet, but one will do" aren't "at least two feet". "Never less than two
  *    feet" is.
@@ -30,6 +30,15 @@ export function checkAnswer(
     const [from, to] = answer.postponed(startOf(match)) ?? [0, 0];
     const waits = found.some((others, j) => j !== i && others.some((other) => other.why === null && startOf(other) >= from && startOf(other) < to));
     if (match.why === "denied" && waits) match.why = null;
+  }));
+  // "I get out, and if the boss is around I tell him" doesn't promise to tell anyone.
+  const sure = found.map((matches) => matches.filter((match) => match.why === null).map((match): Range => [startOf(match), endOf(match)]));
+  found.forEach((matches, i) => matches.forEach((match) => {
+    const others = sure.filter((_, j) => j !== i).flat();
+    if (match.why !== null) return;
+    const [start, end] = [startOf(match), endOf(match)];
+    // "Maybe two feet" is a careful right answer. "Maybe I tell him" isn't a promise.
+    if (match.amount ? answer.hasCondition(start, end) : answer.isHedged(start, end) || answer.hasCondition(start, end, others)) match.why = "maybe";
   }));
   const actions = found.flat().filter((match) => match.why === null).map(startOf);
   const when = (match: Match) => answer.when(startOf(match), endOf(match), actions);
@@ -75,7 +84,8 @@ export function checkAnswer(
 }
 
 /** Some of the answer's words that match a phrase. `why` is null when they count. */
-type Match = { parts: [number, number][]; why: Exclude<Why, "unsaid" | "order"> | null };
+type Range = [from: number, to: number];
+type Match = { parts: Range[]; why: Exclude<Why, "unsaid" | "order"> | null; amount?: true };
 const startOf = (match: Match) => match.parts[0][0];
 const endOf = (match: Match) => match.parts[match.parts.length - 1][1];
 
@@ -210,7 +220,7 @@ function findAmounts(answer: Answer, amounts: Amount[], limit: Point["limit"]): 
     else if (limit !== undefined && answer.isTooMuch(end)) why = "denied";
     else if (answer.isMaybe(start)) why = "maybe";
     if (answer.isTakenBack(start)) why = "denied";
-    return [{ parts: [[start, end]], why }];
+    return [{ parts: [[start, end]], why, amount: true }];
   });
 }
 
@@ -315,7 +325,9 @@ const MARKS = [
   "over", "overBehind", "about", "tooMuch", "tooLittle", "enough", "bad", "if", "seen", "either", "takeBack",
   "then", "until", "already", "letGo",
 ] as const;
-type Kind = (typeof MARKS)[number];
+/** Found on their own, because they can share words with the ones above. */
+const HINTS = ["perhaps", "onlyIf", "onlyIfBehind", "provided", "notIf", "danger", "asks"] as const;
+type Kind = (typeof MARKS)[number] | (typeof HINTS)[number];
 type Mark = { kinds: Set<Kind>; start: number; end: number };
 type Answer = ReturnType<typeof listen>;
 
@@ -338,16 +350,22 @@ function listen(transcript: string, lang: Lang) {
     return row ? i + row.length : null;
   };
 
-  const marks: Mark[] = [];
-  for (let i = 0; i < said.length; ) {
-    const here = words.marks.filter((mark) => rowAt(i, mark.row, lang === "ru"));
-    const length = Math.max(1, ...here.map((mark) => mark.row.length));
-    const kinds = new Set(here.filter((mark) => mark.row.length === length).flatMap((mark) => [...mark.kinds]));
-    if (kinds.size) marks.push({ kinds, start: i, end: i + length });
-    i += length;
-  }
+  /** The longest row wins, so "no matter" isn't a no. */
+  const find = (rows: Dictionary["marks"]) => {
+    const found: Mark[] = [];
+    for (let i = 0; i < said.length; ) {
+      const here = rows.filter((mark) => rowAt(i, mark.row, lang === "ru"));
+      const length = Math.max(1, ...here.map((mark) => mark.row.length));
+      const kinds = new Set(here.filter((mark) => mark.row.length === length).flatMap((mark) => [...mark.kinds]));
+      if (kinds.size) found.push({ kinds, start: i, end: i + length });
+      i += length;
+    }
+    return found;
+  };
+  const marks = find(words.marks);
+  const hints = find(words.hints);
   const has = (kinds: Kind[], from: number, to: number) =>
-    marks.some((mark) => mark.start >= from && mark.end <= to && kinds.some((kind) => mark.kinds.has(kind)));
+    [...marks, ...hints].some((mark) => mark.start >= from && mark.end <= to && kinds.some((kind) => mark.kinds.has(kind)));
 
   const starts = said.map((token, i) =>
     (token.gap > 0 && !(lang === "ru" && token.gap === 1 && /^(что|чтобы|как)$/.test(token.norm))) ||
@@ -390,6 +408,14 @@ function listen(transcript: string, lang: Lang) {
     return next > p + 1 && next < pieces.length && afterTakeBack(p) === p;
   });
 
+  /** Do these words set a condition that isn't the danger itself? "IF THE BOSS IS AROUND" */
+  const isCondition = (from: number, to: number, start: Kind[] = ["onlyIf"]) => {
+    const opens = hints.some((hint) => start.some((kind) => hint.kinds.has(kind)) && hint.start >= from && !otherWords(from, hint.start) &&
+      (hint.end < to || (hint.end === to && hint.end - hint.start > 1)));
+    const closes = has(["onlyIfBehind"], from, to) || (lang === "ko" && to - from > 1 && /면$/.test(said[to - 1].norm));
+    return (opens || closes) && !has(["danger"], from, to);
+  };
+
   /** "Until" behind a no: "I don't call him UNTIL I'm out." */
   const isWaitedFor = (mark: Mark) => mark.kinds.has("until") && mark.start > 0 && has(["no"], thoughtStart(mark.start - 1), mark.start);
 
@@ -417,7 +443,46 @@ function listen(transcript: string, lang: Lang) {
     isMaybe(start: number): boolean {
       if (lang === "ko" && thoughtEnd(start + 1) < said.length && /면$/.test(said[thoughtEnd(start + 1) - 1].norm)) return true;
       const mark = marks.findLast((m) => m.kinds.has("if") && m.start >= thoughtStart(start) && m.end <= start);
+      if (hints.some((hint) => hint.kinds.has("notIf") && hint.start === mark?.start)) return false;
       return mark !== undefined && start - mark.end <= IF_REACH(lang) && !has(["seen"], mark.end, start);
+    },
+    /** "I MIGHT tell him", "MAYBE, I'll tell him", "je le dis PEUT-ÊTRE". */
+    isHedged(start: number, end: number): boolean {
+      const opens = thoughtStart(start);
+      const closes = thoughtEnd(end);
+      const before = opens > 0 && said[opens].gap < 2 ? thoughtStart(opens - 1) : opens;
+      return hints.some((hint) => hint.kinds.has("perhaps") && (
+        (hint.start >= opens && hint.end <= start && start - hint.end <= REACH) ||
+        (hint.start >= start && hint.end <= closes && (hint.start <= end || hint.end === closes)) ||
+        (hint.start >= before && hint.end === opens && !otherWords(before, hint.start))
+      ));
+    },
+    /**
+     * Is what's said at [start, end) only true on a condition? "I tell him IF HE'S AROUND". One in front
+     * of the first fact sets the scene, so with `others`, the places of the other facts, it counts from
+     * the second one on.
+     */
+    hasCondition(start: number, end: number, others?: Range[]): boolean {
+      const opens = thoughtStart(start);
+      const closes = thoughtEnd(end);
+      const tail = hints.find((hint) => (hint.kinds.has("onlyIf") || hint.kinds.has("provided")) && hint.start >= end && hint.start <= closes);
+      if (tail && said[tail.start].gap < 2 && !has(["asks"], start, end) && !has(["over", "overBehind"], end, tail.start)) {
+        const to = thoughtEnd(tail.end);
+        // "I tell him, if he isn't there I call the office": that condition belongs to what follows.
+        const isLast = to === said.length || said[to].gap > 1;
+        const isShort = to - tail.end <= IF_REACH(lang) + 1;
+        if ((tail.start < closes || (isLast && isShort)) && isCondition(tail.start, to, ["onlyIf", "provided"])) return true;
+      }
+
+      const saidBefore = (at: number) => !others || others.some(([, to]) => to <= at);
+      if (saidBefore(opens) && isCondition(opens, start)) return true;
+      // The thought in front, past the likes of "well" and "then".
+      for (let to = opens; to > 0 && said[to].gap < 2; to = thoughtStart(to - 1)) {
+        const from = thoughtStart(to - 1);
+        if (!otherWords(from, to)) continue;
+        return saidBefore(from) && !others?.some(([at]) => at >= from && at < to) && isCondition(from, to);
+      }
+      return false;
     },
     /** Does an "or" join what ends at `from` to the fact that starts at `to`? */
     isChoice(from: number, to: number): boolean {
@@ -513,6 +578,7 @@ function listen(transcript: string, lang: Lang) {
 
 type Dictionary = {
   marks: { row: string[]; kinds: Set<Kind> }[];
+  hints: { row: string[]; kinds: Set<Kind> }[];
   numbers: Map<string, number>;
   times: Set<string>;
   or: Set<string>;
@@ -529,20 +595,24 @@ function dictionary(lang: Lang): Dictionary {
   const known = dictionaries.get(lang);
   if (known) return known;
   const words: Words = wordsFor(lang);
-  const rows = new Map<string, { row: string[]; kinds: Set<Kind> }>();
-  for (const kind of MARKS) {
-    for (const phrase of words[kind] ?? []) {
-      const row = wantedWords(phrase, lang);
-      const entry = rows.get(row.join(" ")) ?? { row, kinds: new Set<Kind>() };
-      entry.kinds.add(kind);
-      rows.set(row.join(" "), entry);
+  const rowsOf = (list: readonly Kind[]) => {
+    const rows = new Map<string, { row: string[]; kinds: Set<Kind> }>();
+    for (const kind of list) {
+      for (const phrase of words[kind] ?? []) {
+        const row = wantedWords(phrase, lang);
+        const entry = rows.get(row.join(" ")) ?? { row, kinds: new Set<Kind>() };
+        entry.kinds.add(kind);
+        rows.set(row.join(" "), entry);
+      }
     }
-  }
+    return [...rows.values()].filter((entry) => entry.row.length);
+  };
   const set = (list: string[] = []) => new Set(list.map((word) => wantedWords(word, lang).join(" ")));
   const made: Dictionary = {
-    marks: [...rows.values()].filter((entry) => entry.row.length),
+    marks: rowsOf(MARKS),
+    hints: rowsOf(HINTS),
     numbers: new Map(Object.entries(words.numbers).map(([word, value]) => [normalize(word, lang), value])),
-    times: set(["hundred", "thousand", "mươi", "trăm", "十", "百", "千", "백"]),
+    times: set(["hundred", "thousand", "mươi", "chục", "trăm", "十", "百", "千", "백"]),
     or: set(words.or),
     numberAnd: set(words.numberAnd),
     numberOf: set(words.numberOf),
@@ -590,6 +660,7 @@ const SPLIT_APOSTROPHE = new Set(["fr"]);
 
 function normalize(raw: string, lang: Lang): string {
   let text = raw.normalize("NFKC").toLowerCase().replace(/['\u2019\u02bc]/gu, "");
+  if (lang === "es" && text === "sí") return text; // "Sí" is a yes, "si" is an if.
   if (!KEEP_MARKS.has(lang)) text = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   return text.normalize("NFC");
 }

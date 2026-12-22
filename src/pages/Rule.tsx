@@ -20,10 +20,10 @@ const PARTS: { name: string; text: string; examples: Example[] }[] = [
   },
   {
     name: "No doesn't count, and neither does maybe",
-    text: "The right words with a no mean the opposite. With an if or an or, they aren't a promise yet.",
+    text: "The right words with a no mean the opposite. With an if, an or, or a might, they aren't a promise yet.",
     examples: [
       crack("I don't have to get out, I call the foreman."), crack("I get out or I call the foreman."),
-      crack("I don't wait, I get out and call the foreman."),
+      crack("I get out, and if my boss is around I tell him."), crack("I don't wait, I get out and call the foreman."),
     ],
   },
   {

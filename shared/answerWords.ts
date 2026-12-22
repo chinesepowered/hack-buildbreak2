@@ -53,6 +53,19 @@ export type Words = {
   if: string[];
   /** Make a condition the one in the question: "if I SEE that, I get out". */
   seen: string[];
+  /** Hedge a promise: "I MIGHT tell him". */
+  perhaps: string[];
+  /** Conditions that matter anywhere in an answer: "I tell him IF he's around". The last ones stand behind theirs. */
+  onlyIf: string[];
+  onlyIfBehind?: string[];
+  /** The same behind a fact. In front of one, they insist on it: "AS LONG AS it's two feet back". */
+  provided: string[];
+  /** Sound like a condition but aren't one: "if I remember right". */
+  notIf: string[];
+  /** A condition about the danger itself is fine: "I tell him if I see A CRACK". */
+  danger: string[];
+  /** Behind these, "if" is part of the question they ask: "I ASK him if it's safe". */
+  asks: string[];
   /** Join two facts into a choice: "get out OR tell him". */
   either: string[];
   /** Take back what was just said, when they stand alone: "Two feet, NO, one foot". */
@@ -81,7 +94,7 @@ const count = (text: string, from: number, step = 1): Record<string, number> =>
 const EN: Words = {
   no: list("no, not, don't, doesn't, didn't, won't, wouldn't, can't, cannot, couldn't, shouldn't, isn't, aren't, ain't, needn't, never, without, nobody, nothing, none, neither, nor, instead of, rather than"),
   noAfter: list("isn't necessary, is not necessary, isn't needed, is not needed, not necessary, not needed, is unnecessary, isn't required, can wait"),
-  notNo: list("no matter, no problem, no doubt, no questions asked, no discussion, no arguing, not only, not just, don't wait, not wait, won't wait, wouldn't wait, never wait, not waiting, no waiting, without waiting, without delay, no delay, no hesitation, without hesitation, without hesitating, don't hesitate, not hesitate, without thinking, don't panic, don't think twice, more or less"),
+  notNo: list("no matter, no problem, no doubt, no questions asked, no discussion, no arguing, not only, not just, don't wait, not wait, won't wait, wouldn't wait, never wait, not waiting, no waiting, without waiting, without delay, no delay, no hesitation, without hesitation, without hesitating, don't hesitate, not hesitate, without thinking, don't panic, don't think twice, more or less, not mistaken, not wrong"),
   next: list("and, but, then, so, because, until, till, unless, otherwise, after that, after this, and after, then after, til"),
   after: list("after, once, when, as soon as, soon as, not until, not till, not til, not before, only when, only once, only after, now that"),
   before: list("before"),
@@ -101,6 +114,12 @@ const EN: Words = {
   bad: list("cave*, caving, collaps*, fell, fall, falls, falling, buried, bury*, hurt, killed, died, dead, accident*"),
   if: list("if, in case, unless, whether, provided, depending on, should"),
   seen: list("see, sees, saw, notice, spot, find, happens, there's, there is, there are"),
+  perhaps: list("maybe, might, perhaps, possibly"),
+  onlyIf: list("if, unless, only if, assuming, depending on"),
+  provided: list("provided, as long as, so long as"),
+  notIf: list("if i remember right, if i remember correctly, if i'm not mistaken, if i'm not wrong, if i heard right, if i got it right, if you ask me, if i had to guess"),
+  danger: list("crack*, crumbl*, cave, caves, caving, cave-in, collaps*, falling, falls, dirt, soil, wall, walls, shifting, danger, dangerous, unsafe, happens, happen, see that, see this, see it, see one, something's wrong, something is wrong, broken, rung, rungs, ladder"),
+  asks: list("ask, asks, asking, check with, find out"),
   either: list("or"),
   takeBack: list("no, nope, no no, no wait, wait no, sorry, no sorry, sorry no, scratch that, not that, correction"),
   or: list("or, to, and, maybe"),
@@ -138,7 +157,7 @@ const WORDS: Record<string, Words> = {
   es: {
     no: list("no, nunca, jamás, sin, ni, tampoco, nadie, ningún, ninguna, ninguno, en vez de, en lugar de"),
     noAfter: list("no es necesario, no es necesaria, no hace falta, no se necesita, no se ocupa, puede esperar"),
-    notNo: list("no importa, sin discutir, sin discusión, sin pretextos, sin chistar, no espero, no me espero, no esperar, sin esperar, sin pensar, sin pensarlo, sin dudar, sin dudarlo, sin demora, sin perder tiempo, no pierdo tiempo, no lo pienso, no solo, no más, no hay problema, más o menos, más o menos de"),
+    notNo: list("no importa, sin discutir, sin discusión, sin pretextos, sin chistar, no espero, no me espero, no esperar, sin esperar, sin pensar, sin pensarlo, sin dudar, sin dudarlo, sin demora, sin perder tiempo, no pierdo tiempo, no lo pienso, no solo, no más, no hay problema, más o menos, más o menos de, no me equivoco, mal no recuerdo, no me falla"),
     next: list("y, e, pero, entonces, luego, después, sino, sino que, así que, porque, hasta que, hasta que no, después de eso, después de esto, luego de eso, hasta"),
     after: list("después de, después de que, después que, luego de, luego de que, tras, una vez que, una vez, cuando, cuando ya, en cuanto, tan pronto como, nomás que, ya que esté, ya estando, estando, estando ya, cuando ya esté, cuando esté, hasta que, hasta estar, hasta ya, no antes de, no antes de que, no hasta que, ya que, solo cuando, nomás que ya"),
     before: list("antes de"),
@@ -158,6 +177,12 @@ const WORDS: Record<string, Words> = {
     bad: list("cae, caen, caer, cayó, cayera, derrumb*, desmoron*, enterr*, entierr*, sepult*, muri*, accidente*, lastim*, hund*, vino abajo, viene abajo, viene encima, vino encima"),
     if: list("si, por si, a menos que, a no ser que, siempre y cuando, depende"),
     seen: list("veo, ves, ve, vemos, noto, encuentro, pasa, hay, miro, aparece"),
+    perhaps: list("quizá, quizás, tal vez, a lo mejor, puede que, capaz que, capaz"),
+    onlyIf: list("si, a menos que, a no ser que, depende"),
+    provided: list("siempre y cuando, siempre que"),
+    notIf: list("si mal no recuerdo, si no me equivoco, si recuerdo bien, si no me falla la memoria"),
+    danger: list("griet*, raja, rajas, rajadura*, cuarteadura*, fisura*, derrumb*, desmoron*, cae, caen, cayendo, caer, tierra, pared, paredes, peligr*, pasa eso, eso pasa, pasa algo, veo eso, veo esto, roto, rota, peldaño*, escalón, escalones, escalera"),
+    asks: list("pregunt*"),
     either: list("o, u"),
     takeBack: list("no, no no, perdón, no perdón, ay no, digo, no digo, disculpe, me equivoqué"),
     or: list("o, a, y"),
@@ -175,7 +200,7 @@ const WORDS: Record<string, Words> = {
   pt: {
     no: list("não, não é, nunca, nunca é, jamais, sem, nem, ninguém, nenhum, nenhuma, em vez de, ao invés de"),
     noAfter: list("não é necessário, não é preciso, não precisa, não é necessária, pode esperar"),
-    notNo: list("não importa, sem discussão, sem discutir, sem conversa, não espero, não esperar, sem esperar, sem pensar, sem demora, sem demorar, sem dúvida, não perco tempo, não penso duas vezes, não só, não apenas, não tem problema, mais ou menos, mais ou menos de"),
+    notNo: list("não importa, sem discussão, sem discutir, sem conversa, não espero, não esperar, sem esperar, sem pensar, sem demora, sem demorar, sem dúvida, não perco tempo, não penso duas vezes, não só, não apenas, não tem problema, mais ou menos, mais ou menos de, não me engano"),
     next: list("e, mas, então, depois, daí, aí, porque, até que, até a, até o, enquanto não, só que, depois disso, até"),
     after: list("depois de, depois que, após, logo após, assim que, logo que, quando, quando já, uma vez, já estando, estando, não antes de, só quando, só depois de, só depois que, já que"),
     before: list("antes de"),
@@ -195,6 +220,12 @@ const WORDS: Record<string, Words> = {
     bad: list("cai, caem, cair, caiu, desab*, desmoron*, soterr*, enterr*, morr*, acidente*, machuc*, veio abaixo, vem abaixo"),
     if: list("se, caso, a não ser que, a menos que, desde que, depende"),
     seen: list("vejo, vê, ver, vir, vemos, noto, encontro, acontecer, tem, tiver, há, houver, aparecer"),
+    perhaps: list("talvez, quem sabe, pode ser que, pode ser"),
+    onlyIf: list("se ele, se ela, se eles, se eu, se a gente, se o, se a, se os, se as, se der, se precisar, se for, se tiver, se estiver, se puder, se houver, se achar, se sobrar, se lembrar, se alguém, se ninguém, se não, se quiser, se necessário, se possível, se encontrar, se ficar, se piorar, caso, a não ser que, a menos que, depende"),
+    provided: list("desde que, contanto que"),
+    notIf: list("se não me engano, se bem me lembro, se eu me lembro bem, se me lembro bem"),
+    danger: list("rachadura*, rachar, rachando, trinca*, fenda*, desab*, desmoron*, cai, caindo, cair, terra, barranco, parede, paredes, perig*, acontecer, acontece, vir isso, ver isso, vejo isso, quebrado, degrau, degraus, escada"),
+    asks: list("pergunt*"),
     either: list("ou"),
     takeBack: list("não, não não, desculpa, desculpe, não desculpa, quer dizer, digo, perdão, me enganei"),
     or: list("ou, a, e"),
@@ -213,7 +244,7 @@ const WORDS: Record<string, Words> = {
     no: list("không, đừng, chưa, chẳng, chả, khỏi cần, khỏi phải, thay vì, hổng, hỏng"),
     noAfter: list("thì không cần, thì khỏi, là không cần, không cần thiết, thì chưa cần"),
     noNo: list("không được, không xong"),
-    notNo: list("không nói nhiều, không bàn cãi, không chờ, không đợi, đừng chờ, đừng đợi, không cần chờ, không cần đợi, không chần chừ, không do dự, không chỉ, không những, không sao, không kể"),
+    notNo: list("không nói nhiều, không bàn cãi, không chờ, không đợi, đừng chờ, đừng đợi, không cần chờ, không cần đợi, không chần chừ, không do dự, không chỉ, không những, không sao, không kể, không lầm, không nhầm"),
     next: list("và, rồi, mà, nhưng, thì, sau đó, xong, cho đến khi, đến khi, khi chưa, vì, cho tới khi, tới khi"),
     after: list("sau khi, khi, khi đã, một khi, ngay khi, khi nào, chừng nào, đến khi nào, sau khi đã"),
     before: list("trước khi"),
@@ -233,6 +264,12 @@ const WORDS: Record<string, Words> = {
     bad: list("sập, sụp, đổ, lở, chôn, vùi, chết, tai nạn, rớt, sạt"),
     if: list("nếu, nếu như, lỡ, trừ khi, tùy, giả sử"),
     seen: list("thấy, nhìn thấy, phát hiện, gặp, có"),
+    perhaps: list("có lẽ, có thể, may ra, chắc là"),
+    onlyIf: list("nếu, nếu như, lỡ, trừ khi, giả sử, tùy"),
+    provided: list("miễn, miễn là"),
+    notIf: list("nếu tôi nhớ không lầm, nếu nhớ không lầm, nếu tôi nhớ đúng, nếu nhớ không nhầm, nếu tôi không nhầm, nếu tôi không lầm"),
+    danger: list("nứt, sập, sạt, lở, đất, vách, nguy hiểm, xảy ra, thấy vậy, thấy thế, gãy, bậc, thang"),
+    asks: list("hỏi"),
     either: list("hoặc, hay, hay là, hoặc là"),
     takeBack: list("không, à không, ủa không, không không, không phải, nhầm, à nhầm, xin lỗi, à xin lỗi"),
     or: list("hoặc, hay, đến, tới, và"),
@@ -247,7 +284,7 @@ const WORDS: Record<string, Words> = {
     no: list("不, 没, 没有, 别, 勿, 未, 无需, 无须, 甭, 而不是"),
     noAfter: list("就不用, 不用了, 就不必, 不必了, 就算了, 就免了, 没必要, 没有必要"),
     noNo: list("不行, 不可以, 不成, 不可"),
-    notNo: list("不说废话, 二话不说, 不管, 不论, 无论, 不得不, 不然, 没问题, 不但, 不仅, 不只, 不光, 差不多, 不错, 不好意思, 对不起, 不等, 不要等, 别等, 不能等, 不用等, 不犹豫, 不耽误, 不耽搁, 不停留, 不要停留, 不逗留, 不得了, 不如, 不久, 不停, 不停地, 不敢怠慢, 不要慌, 不慌, 别慌, 别紧张, 不多说"),
+    notNo: list("不说废话, 二话不说, 不管, 不论, 无论, 不得不, 不然, 没问题, 不但, 不仅, 不只, 不光, 差不多, 不错, 不好意思, 对不起, 不等, 不要等, 别等, 不能等, 不用等, 不犹豫, 不耽误, 不耽搁, 不停留, 不要停留, 不逗留, 不得了, 不如, 不久, 不停, 不停地, 不敢怠慢, 不要慌, 不慌, 别慌, 别紧张, 不多说, 没记错"),
     next: list("然后, 就, 但, 可是, 而是, 所以, 接着, 之后, 以后, 并, 并且, 同时, 才, 不过, 只不过"),
     after: [],
     before: [],
@@ -269,6 +306,13 @@ const WORDS: Record<string, Words> = {
     bad: list("塌, 垮, 埋, 滑下, 掉下, 掉进, 危险, 出事, 事故"),
     if: list("如果, 要是, 假如, 万一, 除非, 看情况"),
     seen: list("看到, 看见, 发现, 见到, 遇到, 有"),
+    perhaps: list("可能, 也许, 或许, 说不定, 没准"),
+    onlyIf: list("如果, 要是, 假如, 除非, 看情况"),
+    provided: list("只要"),
+    onlyIfBehind: list("的话"),
+    notIf: list("如果我没记错, 要是我没记错, 如果没记错, 没记错的话, 我没记错的话"),
+    danger: list("裂, 塌, 土, 墙, 壁, 危险, 发生, 这种, 这样, 不对劲, 断, 坏, 梯"),
+    asks: list("问"),
     either: list("还是, 或者, 或"),
     takeBack: list("不, 不是, 不对, 不不, 错了, 说错了, 哦不, 啊不, 不对不对"),
     or: list("或, 或者, 到, 至, 和"),
@@ -280,7 +324,7 @@ const WORDS: Record<string, Words> = {
   fr: {
     no: list("ne, n, pas, jamais, sans, aucun, aucune, personne, rien, ni, au lieu de"),
     noAfter: list("pas, jamais"),
-    notNo: list("sans discuter, sans discussion, sans broncher, sans attendre, sans hésiter, sans tarder, sans réfléchir, sans délai, n attends pas, attends pas, n attend pas, attend pas, pas seulement, n importe, pas de problème, pas de panique, plus ou moins"),
+    notNo: list("sans discuter, sans discussion, sans broncher, sans attendre, sans hésiter, sans tarder, sans réfléchir, sans délai, n attends pas, attends pas, n attend pas, attend pas, pas seulement, n importe, pas de problème, pas de panique, plus ou moins, trompe pas"),
     next: list("et, mais, puis, alors, ensuite, donc, après, parce que, jusqu à ce que, après ça, après cela, pis, pis après"),
     after: list("après avoir, après être, après que, une fois que, une fois, quand, lorsque, dès que, dès, aussitôt que, pas avant de, pas avant d, pas avant que, pas avant, seulement quand, seulement après, sitôt que"),
     before: list("avant de, avant d"),
@@ -300,6 +344,12 @@ const WORDS: Record<string, Words> = {
     bad: list("effondr*, éboul*, tomb*, enterr*, enseveli*, mort*, accident*, écroul*"),
     if: list("si, s, au cas où, à moins que, sauf si, ça dépend"),
     seen: list("vois, voit, voyez, voyons, remarque, trouve, arrive"),
+    perhaps: list("peut être, éventuellement, possiblement"),
+    onlyIf: list("si, s il, s ils, à moins que, sauf si, ça dépend"),
+    provided: list("pourvu que, tant que"),
+    notIf: list("si je me trompe pas, si je ne me trompe pas, si je me souviens bien"),
+    danger: list("fissure*, craqu*, crevass*, effondr*, éboul*, tombe, tombent, terre, paroi*, mur, danger*, arrive ça, ça arrive, vois ça, voit ça, cassé, barreau*, échelle"),
+    asks: list("demande*, demander*"),
     either: list("ou, ou bien"),
     takeBack: list("non, non non, pardon, non pardon, ah non, enfin non, je me trompe"),
     or: list("ou, à, et"),
@@ -317,7 +367,7 @@ const WORDS: Record<string, Words> = {
   ro: {
     no: list("nu, n, niciodată, fără, nici, nimeni, niciun, nicio, în loc să, în loc de"),
     noAfter: list("nu e nevoie, nu este nevoie, nu e necesar, nu este necesar, nu trebuie, poate aștepta"),
-    notNo: list("fără discuții, fără discuție, fără vorbă, fără comentarii, nu contează, nu aștept, fără să aștept, fără să stau, nu stau pe gânduri, nu doar, nu numai, fără întârziere, fără ezitare, nu e problemă, mai mult sau mai puțin"),
+    notNo: list("fără discuții, fără discuție, fără vorbă, fără comentarii, nu contează, nu aștept, fără să aștept, fără să stau, nu stau pe gânduri, nu doar, nu numai, fără întârziere, fără ezitare, nu e problemă, mai mult sau mai puțin, nu mă înșel"),
     next: list("și, iar, dar, apoi, atunci, ci, deci, pentru că, până când, până când nu, până nu, pe urmă, după aceea, după asta"),
     after: list("după ce, imediat după ce, odată ce, odată, când, de îndată ce, imediat ce, cum, nu înainte să, nu înainte de, nu înainte, abia după ce, doar după ce, numai după ce, abia când"),
     before: list("înainte să, înainte de a, înainte de, înainte ca"),
@@ -337,6 +387,12 @@ const WORDS: Record<string, Words> = {
     bad: list("cade, cad, căzut, surp*, prăbuș*, îngrop*, accident*, dărâm*"),
     if: list("dacă, în caz că, decât dacă, depinde"),
     seen: list("văd, vezi, vede, vedem, observ, găsesc, se întâmplă, este, e, apare"),
+    perhaps: list("poate, poate că, eventual"),
+    onlyIf: list("dacă, decât dacă, doar dacă, depinde"),
+    provided: list("cu condiția, atâta timp cât"),
+    notIf: list("dacă nu mă înșel, dacă îmi amintesc bine, dacă țin bine minte"),
+    danger: list("crăpătur*, crapă, fisur*, surp*, cade, pământ*, perete*, pericol*, se întâmplă, văd asta, rupt*, treapt*, scar*"),
+    asks: list("întreb*"),
     either: list("sau, ori"),
     takeBack: list("nu, nu nu, ba nu, scuze, nu scuze, pardon, adică nu, am greșit"),
     or: list("sau, la, și, ori"),
@@ -354,7 +410,7 @@ const WORDS: Record<string, Words> = {
   ru: {
     no: list("пока не буду, пока не надо, пока не нужно, пока не стану, не, нет, никогда, без, никто, ни, нельзя, вместо того чтобы, вместо, не надо, не нужно, не обязательно, необязательно, не требуется, не буду, не будем, не стану, не стоит, не собираюсь, незачем"),
     noAfter: list("пока не буду, пока не надо, пока не нужно, пока не стану, не надо, не нужно, не обязательно, необязательно, не требуется, не буду, не будем, не стану, не стоит, не собираюсь, нельзя, незачем"),
-    notNo: list("без разговоров, без лишних слов, без вопросов, без споров, не жду, не ждать, не дожидаясь, без промедления, не раздумывая, не думая, не медля, не теряя времени, не только, не важно, неважно, без разницы, более или менее, более менее"),
+    notNo: list("без разговоров, без лишних слов, без вопросов, без споров, не жду, не ждать, не дожидаясь, без промедления, не раздумывая, не думая, не медля, не теряя времени, не только, не важно, неважно, без разницы, более или менее, более менее, не ошибаюсь"),
     next: list("и, а, но, потом, затем, поэтому, то, пока не, потому что, после этого, а после, а потом"),
     after: list("после того как, как только, когда, когда уже, не раньше чем, не раньше, только когда, только после того как"),
     before: list("перед тем как, прежде чем, до того как"),
@@ -374,6 +430,12 @@ const WORDS: Record<string, Words> = {
     bad: list("обвал*, рухн*, упад*, упал*, осып*, завал*, засып*, погиб*, обруш*, авари*"),
     if: list("если, в случае если, если только, смотря"),
     seen: list("вижу, увижу, видно, замечу, замечаю, найду, есть, появится"),
+    perhaps: list("может, может быть, возможно"),
+    onlyIf: list("если, если только, смотря"),
+    provided: list("при условии, лишь бы"),
+    notIf: list("если не ошибаюсь, если я не ошибаюсь, если правильно помню"),
+    danger: list("трещин*, трес*, обвал*, осыпа*, сыпл*, земл*, стенк*, стен*, опасн*, случи*, такое, сломан*, ступен*, лестниц*"),
+    asks: list("спрос*, спрош*, спраш*"),
     either: list("или, либо"),
     takeBack: list("нет, нет нет, ой, ой нет, извините, простите, точнее, я ошибся"),
     or: list("или, до, и"),
@@ -412,6 +474,12 @@ const WORDS: Record<string, Words> = {
     bad: list("무너*, 떨어*, 쓰러*, 묻히*, 묻혀*, 사고*, 깔리*"),
     if: list("만약, 만약에, 혹시"),
     seen: list("보이*, 보면, 봤*, 발견*, 생기*, 본"),
+    perhaps: list("아마, 아마도"),
+    onlyIf: list("만약, 만약에, 혹시"),
+    provided: list("한에서*"),
+    notIf: list("맞다면, 기억이 맞으면"),
+    danger: list("금이, 금, 균열*, 갈라*, 무너*, 흙*, 벽*, 위험*, 그런, 그러면, 그렇다면, 이러면, 부러*, 사다리*"),
+    asks: list("물어*, 묻*, 여쭤*, 여쭙*"),
     either: list("아니면, 또는"),
     takeBack: list("아니, 아니요, 아뇨, 아니다, 아 아니, 아니 아니, 아니에요, 죄송합니다"),
     or: list("에서, 내지, 또는, 아니면, 이나, 나"),
