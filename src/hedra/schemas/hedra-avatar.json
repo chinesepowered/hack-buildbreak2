@@ -1,0 +1,228 @@
+{
+ "type": "object",
+ "properties": {
+  "num_outputs": {
+   "type": "integer",
+   "enum": [
+    1
+   ]
+  },
+  "prompt": {
+   "pattern": "[^\\s\\x1C-\\x1F]",
+   "type": "string"
+  },
+  "aspect_ratio": {
+   "enum": [
+    "1:1",
+    "4:3",
+    "3:4",
+    "16:9",
+    "9:16",
+    "9:21",
+    "21:9"
+   ],
+   "type": "string"
+  },
+  "resolution": {
+   "enum": [
+    "540p",
+    "720p",
+    "1080p"
+   ],
+   "type": "string"
+  },
+  "duration_ms": {
+   "maximum": 600000,
+   "type": "integer"
+  },
+  "start_image": {
+   "oneOf": [
+    {
+     "additionalProperties": false,
+     "properties": {
+      "source": {
+       "type": "string",
+       "enum": [
+        "url"
+       ]
+      },
+      "url": {
+       "format": "uri",
+       "type": "string"
+      }
+     },
+     "required": [
+      "source",
+      "url"
+     ],
+     "type": "object"
+    },
+    {
+     "additionalProperties": false,
+     "properties": {
+      "source": {
+       "type": "string",
+       "enum": [
+        "asset"
+       ]
+      },
+      "asset_id": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "source",
+      "asset_id"
+     ],
+     "type": "object"
+    }
+   ]
+  },
+  "audio": {
+   "anyOf": [
+    {
+     "oneOf": [
+      {
+       "additionalProperties": false,
+       "properties": {
+        "source": {
+         "type": "string",
+         "enum": [
+          "url"
+         ]
+        },
+        "url": {
+         "format": "uri",
+         "type": "string"
+        }
+       },
+       "required": [
+        "source",
+        "url"
+       ],
+       "type": "object"
+      },
+      {
+       "additionalProperties": false,
+       "properties": {
+        "source": {
+         "type": "string",
+         "enum": [
+          "asset"
+         ]
+        },
+        "asset_id": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "source",
+        "asset_id"
+       ],
+       "type": "object"
+      }
+     ]
+    },
+    {
+     "items": {
+      "oneOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "source": {
+          "type": "string",
+          "enum": [
+           "url"
+          ]
+         },
+         "url": {
+          "format": "uri",
+          "type": "string"
+         }
+        },
+        "required": [
+         "source",
+         "url"
+        ],
+        "type": "object"
+       },
+       {
+        "additionalProperties": false,
+        "properties": {
+         "source": {
+          "type": "string",
+          "enum": [
+           "asset"
+          ]
+         },
+         "asset_id": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "source",
+         "asset_id"
+        ],
+        "type": "object"
+       }
+      ]
+     },
+     "maxItems": 4,
+     "minItems": 1,
+     "type": "array"
+    }
+   ],
+   "min_duration_ms": 500,
+   "max_duration_ms": 600000
+  },
+  "bounding_box_target": {
+   "anyOf": [
+    {
+     "maxItems": 2,
+     "minItems": 2,
+     "prefixItems": [
+      {
+       "maximum": 1.0,
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "maximum": 1.0,
+       "minimum": 0.0,
+       "type": "number"
+      }
+     ],
+     "type": "array"
+    },
+    {
+     "items": {
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+       {
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": "number"
+       }
+      ],
+      "type": "array"
+     },
+     "type": "array"
+    }
+   ]
+  }
+ },
+ "required": [
+  "aspect_ratio",
+  "audio",
+  "prompt",
+  "resolution",
+  "start_image"
+ ],
+ "additionalProperties": false
+}

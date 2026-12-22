@@ -1,0 +1,74 @@
+{
+ "type": "object",
+ "properties": {
+  "text": {
+   "maxLength": 5000,
+   "pattern": "[^\\s\\x1C-\\x1F]",
+   "type": "string"
+  },
+  "stability": {
+   "maximum": 1.0,
+   "minimum": 0.0,
+   "type": "number"
+  },
+  "speed": {
+   "maximum": 1.2,
+   "minimum": 0.7,
+   "type": "number"
+  },
+  "language": {
+   "enum": [
+    "auto",
+    "zh",
+    "yue",
+    "en",
+    "ar",
+    "ru",
+    "es",
+    "fr",
+    "pt",
+    "de",
+    "tr",
+    "nl",
+    "uk",
+    "vi",
+    "id",
+    "ja",
+    "it",
+    "ko",
+    "th",
+    "pl",
+    "ro",
+    "el",
+    "cs",
+    "fi",
+    "hi",
+    "bg",
+    "da",
+    "he",
+    "ms",
+    "fa",
+    "sk",
+    "sv",
+    "hr",
+    "fil",
+    "hu",
+    "no",
+    "sl",
+    "ca",
+    "nn",
+    "ta",
+    "af"
+   ],
+   "type": "string"
+  },
+  "voice_id": {
+   "type": "string"
+  }
+ },
+ "required": [
+  "text",
+  "voice_id"
+ ],
+ "additionalProperties": false
+}

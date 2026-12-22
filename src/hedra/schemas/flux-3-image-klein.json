@@ -1,0 +1,108 @@
+{
+ "type": "object",
+ "properties": {
+  "prompt": {
+   "pattern": "[^\\s\\x1C-\\x1F]",
+   "type": "string"
+  },
+  "num_outputs": {
+   "type": "integer",
+   "enum": [
+    1
+   ]
+  },
+  "enhance_prompt": {
+   "type": "boolean"
+  },
+  "images": {
+   "items": {
+    "oneOf": [
+     {
+      "additionalProperties": false,
+      "properties": {
+       "source": {
+        "type": "string",
+        "enum": [
+         "url"
+        ]
+       },
+       "url": {
+        "format": "uri",
+        "type": "string"
+       }
+      },
+      "required": [
+       "source",
+       "url"
+      ],
+      "type": "object"
+     },
+     {
+      "additionalProperties": false,
+      "properties": {
+       "source": {
+        "type": "string",
+        "enum": [
+         "asset"
+        ]
+       },
+       "asset_id": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "source",
+       "asset_id"
+      ],
+      "type": "object"
+     }
+    ]
+   },
+   "maxItems": 10,
+   "minItems": 1,
+   "type": "array"
+  },
+  "aspect_ratio": {
+   "enum": [
+    "auto",
+    "21:9",
+    "2:1",
+    "16:9",
+    "3:2",
+    "7:5",
+    "4:3",
+    "5:4",
+    "1:1",
+    "4:5",
+    "3:4",
+    "5:7",
+    "2:3",
+    "9:16",
+    "1:2",
+    "9:21"
+   ],
+   "type": "string"
+  },
+  "resolution": {
+   "enum": [
+    "768px",
+    "1K",
+    "1.5K",
+    "2K",
+    "4K"
+   ],
+   "type": "string"
+  },
+  "seed": {
+   "maximum": 4294967295,
+   "minimum": 0,
+   "type": "integer"
+  }
+ },
+ "required": [
+  "aspect_ratio",
+  "prompt",
+  "resolution"
+ ],
+ "additionalProperties": false
+}

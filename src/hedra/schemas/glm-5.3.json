@@ -1,0 +1,355 @@
+{
+ "additionalProperties": false,
+ "properties": {
+  "model": {
+   "type": "string"
+  },
+  "messages": {
+   "items": {
+    "additionalProperties": false,
+    "properties": {
+     "role": {
+      "enum": [
+       "system",
+       "developer",
+       "user",
+       "assistant",
+       "tool"
+      ],
+      "type": "string"
+     },
+     "content": {},
+     "name": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "tool_calls": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "type": {
+         "type": "string",
+         "enum": [
+          "function"
+         ]
+        },
+        "function": {
+         "additionalProperties": false,
+         "properties": {
+          "name": {
+           "type": "string"
+          },
+          "arguments": {
+           "type": "string"
+          },
+          "parsed_arguments": {}
+         },
+         "required": [
+          "name",
+          "arguments"
+         ],
+         "type": "object"
+        },
+        "index": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        }
+       },
+       "required": [
+        "id",
+        "type",
+        "function"
+       ],
+       "type": "object"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "tool_call_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "reasoning_content": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "refusal": {
+      "type": "null"
+     },
+     "annotations": {
+      "items": {},
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "audio": {
+      "type": "null"
+     },
+     "function_call": {
+      "type": "null"
+     },
+     "parsed": {}
+    },
+    "required": [
+     "role"
+    ],
+    "type": "object"
+   },
+   "minItems": 1,
+   "type": "array"
+  },
+  "max_tokens": {
+   "exclusiveMinimum": 0,
+   "type": [
+    "integer",
+    "null"
+   ],
+   "minimum": 2,
+   "maximum": 262144
+  },
+  "max_completion_tokens": {
+   "exclusiveMinimum": 0,
+   "type": [
+    "integer",
+    "null"
+   ],
+   "minimum": 2,
+   "maximum": 262144
+  },
+  "n": {
+   "type": [
+    "integer",
+    "null"
+   ],
+   "enum": [
+    1,
+    null
+   ]
+  },
+  "stream": {
+   "type": [
+    "boolean",
+    "null"
+   ]
+  },
+  "stream_options": {
+   "additionalProperties": false,
+   "properties": {
+    "include_usage": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "include_obfuscation": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    }
+   },
+   "type": [
+    "object",
+    "null"
+   ]
+  },
+  "tools": {
+   "items": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "type": [
+    "array",
+    "null"
+   ]
+  },
+  "tool_choice": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "additionalProperties": true,
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "parallel_tool_calls": {
+   "type": [
+    "boolean",
+    "null"
+   ]
+  },
+  "response_format": {
+   "additionalProperties": true,
+   "properties": {
+    "type": {
+     "enum": [
+      "text",
+      "json_object",
+      "json_schema"
+     ],
+     "type": "string"
+    }
+   },
+   "required": [
+    "type"
+   ],
+   "type": [
+    "object",
+    "null"
+   ]
+  },
+  "reasoning_effort": {
+   "enum": [
+    "minimal",
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max",
+    null
+   ],
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "temperature": {
+   "maximum": 2,
+   "minimum": 0,
+   "type": [
+    "number",
+    "null"
+   ]
+  },
+  "top_p": {
+   "maximum": 1,
+   "minimum": 0,
+   "type": [
+    "number",
+    "null"
+   ]
+  },
+  "stop": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 4,
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "seed": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "frequency_penalty": {
+   "maximum": 2,
+   "minimum": -2,
+   "type": [
+    "number",
+    "null"
+   ],
+   "enum": [
+    0,
+    null
+   ]
+  },
+  "presence_penalty": {
+   "maximum": 2,
+   "minimum": -2,
+   "type": [
+    "number",
+    "null"
+   ]
+  },
+  "logit_bias": {
+   "additionalProperties": {
+    "maximum": 100,
+    "minimum": -100,
+    "type": "number"
+   },
+   "type": [
+    "object",
+    "null"
+   ]
+  },
+  "logprobs": {
+   "type": [
+    "boolean",
+    "null"
+   ],
+   "enum": [
+    false,
+    null
+   ]
+  },
+  "top_logprobs": {
+   "type": "null"
+  },
+  "user": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "safety_identifier": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "prompt_cache_key": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "web_search_options": {
+   "additionalProperties": true,
+   "type": [
+    "object",
+    "null"
+   ]
+  },
+  "store": {
+   "type": [
+    "boolean",
+    "null"
+   ]
+  }
+ },
+ "required": [
+  "model",
+  "messages"
+ ],
+ "type": "object"
+}
