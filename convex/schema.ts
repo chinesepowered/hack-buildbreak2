@@ -110,6 +110,9 @@ export default defineSchema({
     .index("by_talkId", ["talkId"])
     .index("by_crewId", ["crewId"]),
 
+  /** When each recent speech session starts. Keeps us inside AssemblyAI's limit per minute. */
+  speechStarts: defineTable({ at: v.number() }).index("by_at", ["at"]),
+
   answers: defineTable({
     talkId: v.id("talks"),
     crewId: v.id("crew"),

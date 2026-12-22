@@ -123,7 +123,10 @@ export const board = query({
         expiresAt: talk.expiresAt,
         scene: await sceneFor(ctx, talk.scene),
         languages: await languagesOf(ctx, talk),
-        questions: english?.script.questions.map((question) => question.en) ?? [],
+        questions: english?.script.questions.map((question) => ({
+          text: question.en,
+          facts: question.points.map((point) => point.en),
+        })) ?? [],
       },
       crew: await Promise.all(
         crew.map(async (member) => {

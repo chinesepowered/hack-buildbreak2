@@ -8,6 +8,8 @@ export type Language = {
   english: string;
   /** An AssemblyAI voice recorded in this language, used for the built-in briefings. */
   voice?: string;
+  /** Which variety to write in, for the translator. */
+  note?: string;
 };
 
 /**
@@ -16,19 +18,14 @@ export type Language = {
  */
 export const LANGUAGES: Language[] = [
   { code: "en", native: "English", english: "English", voice: "aai-gregorio" },
-  { code: "es", native: "Español", english: "Spanish", voice: "aai-joseadrian" },
-  { code: "pt", native: "Português", english: "Portuguese", voice: "aai-nelson" },
+  { code: "es", native: "Español", english: "Spanish", voice: "aai-joseadrian", note: "Write the Spanish of Mexican and Central American crews in the US, with usted." },
+  { code: "pt", native: "Português", english: "Portuguese", voice: "aai-nelson", note: "Write Brazilian Portuguese." },
   { code: "vi", native: "Tiếng Việt", english: "Vietnamese", voice: "aai-tuan" },
-  { code: "zh", native: "中文", english: "Mandarin", voice: "aai-hongbin" },
-  { code: "yue", native: "廣東話", english: "Cantonese" },
+  { code: "zh", native: "中文", english: "Mandarin", voice: "aai-hongbin", note: "Write Mandarin in simplified characters." },
   { code: "ru", native: "Русский", english: "Russian" },
   { code: "ro", native: "Română", english: "Romanian" },
-  { code: "ar", native: "العربية", english: "Arabic" },
-  { code: "hi", native: "हिन्दी", english: "Hindi" },
   { code: "ko", native: "한국어", english: "Korean" },
   { code: "fr", native: "Français", english: "French" },
-  { code: "tr", native: "Türkçe", english: "Turkish" },
-  { code: "it", native: "Italiano", english: "Italian" },
 ];
 
 /** The five languages the built-in talks ship in. */

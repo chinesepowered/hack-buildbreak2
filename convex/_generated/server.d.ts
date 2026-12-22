@@ -31,6 +31,7 @@ type Env = {
   readonly CONVEX_CLOUD_URL: string;
   readonly CONVEX_SITE_URL: string;
   readonly ASSEMBLYAI_API_KEY: string | undefined;
+  readonly ASSEMBLYAI_SESSIONS_PER_MINUTE: string | undefined;
   readonly HEDRA_WEBHOOK_PUBLIC_KEY: string | undefined;
 };
 

@@ -4,6 +4,7 @@ import { joinTalk, newKey, openTalk, setup } from "./test.setup";
 
 const KEY = "test-speech-key-that-must-stay-on-the-server";
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
@@ -23,7 +24,7 @@ describe("speech passes", () => {
     const t = setup();
     const { code } = await openTalk(t);
     const pass = await t.action(api.speech.token, { caller: { as: "worker", token: await joinTalk(t, code) } });
-    expect(pass).toMatchObject({ token: "one-minute-pass", languages: ["es", "en"], seconds: 60 });
+    expect(pass).toMatchObject({ token: "one-minute-pass", languages: ["es"], seconds: 60 });
     expect(JSON.stringify(pass)).not.toContain(KEY);
     expect(calls).toHaveLength(1);
     expect(JSON.parse(calls[0].init.body as string)).toEqual({
@@ -41,8 +42,41 @@ describe("speech passes", () => {
     expect(keyterms.some((term) => /dos pies|capataz|mayordomo/.test(term))).toBe(false);
   });
 
+  it("keeps a whole crew inside AssemblyAI's five new sessions a minute", async () => {
+    const calls = mockAssemblyAI();
+    vi.useFakeTimers({ now: new Date("2026-12-22T15:00:00Z"), shouldAdvanceTime: true });
+    const t = setup();
+    const { code } = await openTalk(t);
+    const token = await joinTalk(t, code);
+    const starts: number[] = [];
+    const listen = () => t.action(api.speech.token, { caller: { as: "worker", token } }).then(() => starts.push(Date.now()));
+
+    for (let i = 0; i < 5; i++) {
+      await listen();
+      await vi.advanceTimersByTimeAsync(4000);
+    }
+    // The sixth has to wait until a minute after the first, and gets its pass then without asking again.
+    const sixth = listen();
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(calls).toHaveLength(5);
+    await vi.advanceTimersByTimeAsync(12_000);
+    await sixth;
+    expect(calls).toHaveLength(6);
+    expect(starts[5] - starts[0]).toBeGreaterThan(60_000);
+  });
+
+  it("asks people to type when the wait would be too long", async () => {
+    mockAssemblyAI();
+    const t = setup();
+    const { code } = await openTalk(t);
+    const token = await joinTalk(t, code);
+    for (let i = 0; i < 5; i++) await t.action(api.speech.token, { caller: { as: "worker", token } });
+    await expect(t.action(api.speech.token, { caller: { as: "worker", token } })).rejects.toThrow("Type your answer");
+  });
+
   it("refuses strangers, and stops one talk from using up everyone's minutes", async () => {
     const calls = mockAssemblyAI();
+    vi.stubEnv("ASSEMBLYAI_SESSIONS_PER_MINUTE", "200");
     const t = setup();
     const { talkId, key, code } = await openTalk(t);
     await expect(t.action(api.speech.token, { caller: { as: "worker", token: newKey() } })).rejects.toThrow();
