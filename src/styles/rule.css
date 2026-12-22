@@ -1,0 +1,63 @@
+.rule-page .home-bar { position: static; background: var(--yellow); }
+.rule-page > section { padding: 0 max(2rem, calc(50vw - 620px)); }
+.rule-page > section > * { margin-inline: 0; }
+.rule-page > .rule-top { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 3rem; padding-top: 2rem; background: var(--yellow); }
+.rule-top > div { padding-bottom: 3.5rem; }
+/* He looks over the edge of the page, so the lower half of him is cut off by it. */
+.rule-yuzu { align-self: end; width: 100%; margin-bottom: -5rem; clip-path: inset(0 0 5rem); }
+.rule-top h1 { max-width: 12ch; font-size: clamp(3rem, 7.4vw, 6rem); line-height: 0.93; }
+.rule-top p { max-width: 44rem; margin-top: 1.4rem; font-size: 1.1875rem; }
+.rule-top .rule-version { margin-top: 1rem; font-size: 1.0625rem; }
+
+.rule-page > .rule-parts { padding-block: 1.5rem 3rem; }
+.rule-parts ol { counter-reset: part; }
+.rule-parts ol > li { counter-increment: part; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 1rem 4rem; align-items: center; padding: 2.1rem 0; border-bottom: 1px solid var(--line); }
+.rule-parts ol > li:last-child { border: 0; }
+.rule-parts ol > li > div { position: relative; padding-left: 3.6rem; }
+.rule-parts ol > li > div::before { content: counter(part); position: absolute; left: 0; top: -0.2rem; font: 800 3.4rem/1 var(--head); }
+.rule-page .rule-parts h2 { font-size: 1.95rem; line-height: 1.05; }
+.rule-parts p { margin-top: 0.55rem; }
+.rule-parts ul { display: grid; gap: 0.45rem; }
+.rule-parts ul li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.1rem 1.25rem; padding: 0.7rem 1rem; border-radius: 10px; background: var(--red-soft); font-size: 1.125rem; font-weight: 500; line-height: 1.4; }
+.rule-parts ul li[data-passed="true"] { background: var(--green-soft); }
+.rule-parts ul b { font-size: 0.9375rem; font-weight: 600; white-space: nowrap; }
+
+.rule-page > .rule-try { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 2.5rem 4.5rem; align-items: center; padding-block: 5rem; background: var(--ink); color: var(--white); }
+.rule-try p { max-width: 33rem; margin-top: 1.2rem; }
+.rule-try .tester { color: var(--ink); }
+.rule-try .tester p { margin-top: 0; }
+.rule-try .tester .tester-gloss { margin-top: 0.25rem; }
+.rule-try .tester .tester-verdict { margin-top: 0.6rem; }
+
+.rule-page > .rule-history { padding-block: 5rem; }
+.rule-history > p { max-width: 46rem; margin-top: 1.2rem; }
+.rule-history > ol { margin-top: 2.5rem; border-top: 4px solid var(--ink); }
+.rule-history > ol > li { display: grid; grid-template-columns: 8rem minmax(0, 1fr) 13rem; gap: 1rem 2.5rem; padding: 2rem 0; border-bottom: 1px solid var(--line); }
+.version-name b { display: block; font: 800 3.4rem/0.9 var(--head); }
+.version-name time { display: block; margin-top: 0.5rem; color: var(--ink-2); font-size: 0.9375rem; }
+.rule-history h3 { font: 800 1.75rem/1.1 var(--head); }
+.rule-history li p { max-width: 38rem; margin-top: 0.6rem; }
+.rule-history figure { max-width: 38rem; margin: 1rem 0 0; padding: 0.9rem 1.1rem; border-radius: 11px; background: var(--concrete); }
+.rule-history figcaption { margin-top: 0.35rem; color: var(--ink-2); font-size: 0.875rem; }
+.rule-history code { font: 500 0.9em/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+.rule-history .version-trail { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin-top: 1rem; font-size: 0.9375rem; }
+.version-trail code { overflow-wrap: anywhere; }
+.rule-history dl { display: grid; align-content: start; gap: 1.1rem; }
+.rule-history dl div { display: flex; flex-direction: column-reverse; }
+.rule-history dt { font-size: 0.9375rem; }
+.rule-history dd { font: 800 3rem/1 var(--head); color: var(--green); }
+.rule-history dl div[data-bad="true"] dd { color: var(--red); }
+.rule-history dd span { color: var(--ink-2); font-size: 1.375rem; }
+
+@media (max-width: 900px) {
+  .rule-page > section { padding-inline: 1.25rem; }
+  .rule-page > .rule-top { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .rule-top > div { padding-bottom: 0.5rem; }
+  .rule-yuzu { justify-self: center; width: 15rem; }
+  .rule-parts ol > li, .rule-page > .rule-try { grid-template-columns: minmax(0, 1fr); }
+  .rule-parts ol > li { padding: 1.75rem 0; }
+  .rule-page > .rule-try, .rule-page > .rule-history { padding-block: 3.5rem; }
+  .rule-history > ol > li { grid-template-columns: minmax(0, 1fr); }
+  .version-name { display: flex; align-items: baseline; gap: 0.8rem; }
+  .rule-history dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

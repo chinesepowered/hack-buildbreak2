@@ -1,0 +1,63 @@
+{
+  "answers": {
+    "wrong": 231,
+    "right": 224
+  },
+  "versions": [
+    {
+      "version": "v3",
+      "date": "2026-12-22T03:09:50+00:00",
+      "commit": "3076ac605656df3233d6af415ce9c3b102d9754c",
+      "sha256": "a4052570e37345763cf0a160164b01d0ac0423bac58316903544cc326d248ecd",
+      "title": "Ifs, ors and “one's plenty”",
+      "why": "The reviewer's list showed what version 2 still got wrong: “they say two feet, but one's plenty”, “come out first, or tell the foreman first?”, “use it for now”. It also refused people who said it their own way, like “I'm leaving the trench”. Version 3 learns each kind of mistake, not each sentence.",
+      "wrongSignedOff": 0,
+      "rightRefused": 0,
+      "unseen": null,
+      "entire": {
+        "checkpoint": "01MADVM2CB021358GGCQ97QC14",
+        "goal": null,
+        "reviews": []
+      }
+    },
+    {
+      "version": "v2",
+      "date": "2026-12-22T02:54:44+00:00",
+      "commit": "b27057ad0c0ef25aa4c3a764c35c62adbcdc775f",
+      "sha256": "7a0b1d9c32632a9850b3b005b0202570dd60bdb1793c82fbecc0ee905b816276",
+      "title": "What the words do to each other",
+      "why": "We attacked version 1 with wrong answers and it signed off almost all of them: “I tell my supervisor, then I get out”, “I don't have to get out”, “less than two feet”. Version 2 reads a no, a limit, the order and a correction. It was finished before an independent reviewer's list of answers arrived, which made that list a fair test.",
+      "wrongSignedOff": 49,
+      "rightRefused": 27,
+      "unseen": {
+        "by": "reviewer",
+        "wrong": 117,
+        "right": 109,
+        "wrongSignedOff": 23,
+        "rightRefused": 28
+      },
+      "entire": {
+        "checkpoint": "01MADTRDFHM4KQZ5397E1FMKG9",
+        "goal": "Rewrite the sign-off rule as version 2. Version 1 signed off 27 of 29 wrong answers I tried, such as 'I tell my supervisor, then I get out'. Every answer must now fail when a fact is denied, in the wrong order, or below a limit, without a language model deciding",
+        "reviews": [
+          {
+            "task": "Attack the sign-off rule",
+            "brief": "You are an independent reviewer. Try to break a safety rule, and write down what you find as test cases."
+          }
+        ]
+      }
+    },
+    {
+      "version": "v1",
+      "date": "2026-12-22T01:31:37+00:00",
+      "commit": "f19aac0b5aa125ff81114e70bd7c1d1891a0cba0",
+      "sha256": "7e9ab6acf21c39d9770f174730d2c64866c1a2e0b0ae3bdd95f610c21a2b8754",
+      "title": "The right words, in any order",
+      "why": "An answer passed when it had a phrase for every fact and no “don't” right in front of it. It was written before Entire was switched on, so nothing records why it was built that way.",
+      "wrongSignedOff": 196,
+      "rightRefused": 66,
+      "unseen": null,
+      "entire": null
+    }
+  ]
+}

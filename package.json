@@ -16,7 +16,9 @@
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "check": "pnpm typecheck && pnpm test"
+    "check": "pnpm typecheck && pnpm test",
+    "rule:history": "tsx scripts/rule-history.ts",
+    "voices": "tsx scripts/voices.mjs"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

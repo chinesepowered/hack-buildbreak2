@@ -1,8 +1,8 @@
 import { useSyncExternalStore, type AnchorHTMLAttributes, type MouseEvent } from "react";
 
-/** Five routes don't need a router library. */
+/** A handful of routes doesn't need a router library. */
 export type Route =
-  | { page: "home" }
+  | { page: "home" | "rule" }
   | { page: "studio" }
   | { page: "board" | "record"; talkId: string; key: string }
   | { page: "worker"; code: string }
@@ -36,6 +36,7 @@ export function parse(address: string): Route {
   const [first = "", second = ""] = path.split("/").filter(Boolean);
   if (!first) return { page: "home" };
   if (first === "new") return { page: "studio" };
+  if (first === "rule") return { page: "rule" };
   if ((first === "board" || first === "record") && second) return { page: first, talkId: second, key };
   if (first === "t") return { page: "worker", code: second.toUpperCase() };
   return { page: "missing" };

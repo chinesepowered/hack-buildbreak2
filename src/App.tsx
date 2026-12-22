@@ -4,6 +4,7 @@ import { Link, useRoute } from "./lib/route";
 import { Board } from "./pages/Board";
 import { Home } from "./pages/Home";
 import { RecordSheet } from "./pages/Record";
+import { Rule } from "./pages/Rule";
 import { Worker } from "./pages/Worker";
 
 // The studio brings the Hedra SDK with it, which a worker's phone never needs.
@@ -14,6 +15,8 @@ export function App() {
   switch (route.page) {
     case "home":
       return <Home />;
+    case "rule":
+      return <Rule />;
     case "studio":
       return <Suspense fallback={<Waiting />}><Studio /></Suspense>;
     case "board":

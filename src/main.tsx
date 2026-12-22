@@ -14,6 +14,7 @@ import "./styles/home.css";
 import "./styles/board.css";
 import "./styles/worker.css";
 import "./styles/studio.css";
+import "./styles/rule.css";
 import { App } from "./App";
 
 const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL as string);
