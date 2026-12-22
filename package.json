@@ -17,6 +17,7 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "check": "pnpm typecheck && pnpm test",
+    "deploy": "static-hosting deploy --build-command 'pnpm build'",
     "rule:history": "tsx scripts/rule-history.ts",
     "voices": "tsx scripts/voices.mjs"
   },

@@ -3,6 +3,7 @@ import type { Clip, Cue, Media, Timeline } from "../../shared/types";
 import { Scene } from "../art/Scene";
 import { Yuzu, type YuzuHandle } from "../art/Yuzu";
 import { follow } from "../lib/follow";
+import { load, sound, unlock } from "../lib/sound";
 
 export type SceneView = { kind: "drawn"; id: string } | { kind: "photo"; url: string };
 export type Spoken = { id: string; text: string; en: string };
@@ -27,19 +28,18 @@ type Props = {
   gloss?: boolean;
   onCue?: (id: string) => void;
   onPlaying?: (playing: boolean) => void;
+  /** The sound couldn't start: no connection, or the browser wants another tap first. */
+  onStuck?: () => void;
   /** Replaces the caption, for example with the answer button. */
   panel?: ReactNode;
   children?: ReactNode;
 };
 
-/** Ten milliseconds of nothing. */
-const SILENCE = "data:audio/wav;base64,UklGRnQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YVAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==";
-
 /**
  * Plays a briefing. A finished Hedra talk is a video; the built-in talks are a recording that moves
  * our drawing of Yuzu. Both follow the same timeline, so captions and replays work the same way.
  */
-export function Player({ ref, media, timeline, script, scene, gloss, onCue, onPlaying, panel, children }: Props) {
+export function Player({ ref, media, timeline, script, scene, gloss, onCue, onPlaying, onStuck, panel, children }: Props) {
   const element = useRef<HTMLMediaElement | null>(null);
   const voice = useRef<HTMLAudioElement>(null);
   const yuzu = useRef<YuzuHandle>(null);
@@ -47,6 +47,10 @@ export function Player({ ref, media, timeline, script, scene, gloss, onCue, onPl
   const [cueId, setCueId] = useState<string>();
   const [word, setWord] = useState(-1);
   const cues = useMemo(() => new Map(timeline.cues.map((cue) => [cue.id, cue])), [timeline]);
+  const recording = media.kind === "puppet" ? media.audio : undefined;
+  useEffect(() => {
+    if (recording) void sound(recording).catch(() => {}); // So it's there when they tap.
+  }, [recording]);
 
   const play = useCallback(async (ids: string[]) => {
     const target = element.current;
@@ -54,7 +58,19 @@ export function Player({ ref, media, timeline, script, scene, gloss, onCue, onPl
     const mine = ++run.current;
     const current = () => run.current === mine;
     voice.current?.pause();
+    const stuck = () => {
+      if (!current()) return false;
+      onPlaying?.(false);
+      onStuck?.();
+      return false;
+    };
     onPlaying?.(true);
+    try {
+      if (recording) await load(target, recording);
+    } catch {
+      return stuck();
+    }
+    if (!current()) return false;
     for (const id of ids) {
       const cue = cues.get(id);
       if (!cue) continue;
@@ -66,8 +82,7 @@ export function Player({ ref, media, timeline, script, scene, gloss, onCue, onPl
       try {
         if (target.paused) await target.play();
       } catch {
-        if (current()) onPlaying?.(false);
-        return false;
+        return stuck();
       }
       await follow(target, {
         mouth: media.kind === "puppet" ? media.mouth : undefined,
@@ -81,15 +96,16 @@ export function Player({ ref, media, timeline, script, scene, gloss, onCue, onPl
     target.pause();
     onPlaying?.(false);
     return true;
-  }, [cues, media, onCue, onPlaying]);
+  }, [cues, media, recording, onCue, onPlaying, onStuck]);
 
   const reply = useCallback(async (clip: Clip) => {
     const target = voice.current;
     if (!target) return;
     const mine = ++run.current;
     element.current?.pause();
-    target.src = clip.audio;
     try {
+      await load(target, clip.audio);
+      if (run.current !== mine) return;
       await target.play();
     } catch {
       return; // The words are on the screen too.
@@ -103,10 +119,8 @@ export function Player({ ref, media, timeline, script, scene, gloss, onCue, onPl
 
   useImperativeHandle(ref, () => ({
     unlock() {
-      // The talk itself starts inside that tap. The replies come later, so their element needs its turn now.
-      if (!voice.current) return;
-      voice.current.src = SILENCE;
-      void voice.current.play().catch(() => {});
+      if (voice.current) unlock(voice.current);
+      if (recording && element.current) unlock(element.current); // A video starts inside the tap itself.
     },
     play,
     reply,
@@ -118,7 +132,7 @@ export function Player({ ref, media, timeline, script, scene, gloss, onCue, onPl
       void element.current?.play().catch(() => {});
       onPlaying?.(true);
     },
-  }), [play, reply, onPlaying]);
+  }), [play, reply, recording, onPlaying]);
 
   useEffect(() => () => void run.current++, []);
 
@@ -136,11 +150,11 @@ export function Player({ ref, media, timeline, script, scene, gloss, onCue, onPl
           <video ref={element as Ref<HTMLVideoElement>} className="player-video" src={media.url} playsInline preload="auto" />
         ) : (
           <>
-            <audio ref={element as Ref<HTMLAudioElement>} src={media.audio} preload="auto" />
+            <audio ref={element as Ref<HTMLAudioElement>} />
             <Yuzu ref={yuzu} className="player-yuzu" />
           </>
         )}
-        <audio ref={voice} preload="none" />
+        <audio ref={voice} />
         {children}
       </div>
       <div className="player-panel">{panel ?? <Caption line={line} cue={cue} word={word} gloss={gloss} />}</div>

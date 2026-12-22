@@ -11,6 +11,7 @@ import { Brand, Marked, Notice, Sticker } from "../components/bits";
 import { Player, type PlayerHandle } from "../components/Player";
 import { formatTime, problem } from "../lib/format";
 import { dropPass, makeKey, readPass, savePass } from "../lib/keys";
+import { sound } from "../lib/sound";
 import { strings } from "../lib/strings";
 import { useMic } from "../lib/useMic";
 
@@ -97,6 +98,8 @@ function Join({ lobby, onJoined }: { lobby: Lobby; onJoined: (token: string) => 
 
 type Me = NonNullable<FunctionReturnType<typeof api.crew.me>>;
 type Result = { next: "next" | "again" | "done" | "person"; transcript: string; hits: { label: string; spans: Span[] }[]; replay: string };
+/** What Yuzu says about each result. */
+const REPLY = { next: "good", again: "again", done: "done", person: "person" } as const;
 type Stage = "ready" | "playing" | "answer" | "checking" | "result";
 
 function Briefing({ me, token }: { me: Me; token: string }) {
@@ -127,6 +130,10 @@ function Briefing({ me, token }: { me: Me; token: string }) {
 
   const begin = async () => {
     player.current?.unlock();
+    for (const id of Object.values(REPLY)) {
+      const clip = briefing.media.kind === "puppet" && replyClip(id, me.language);
+      if (clip) void sound(clip.audio).catch(() => {});
+    }
     setError(undefined);
     setStage("playing");
     void move({ token, to: "watching" }).catch(() => {});
@@ -146,8 +153,7 @@ function Briefing({ me, token }: { me: Me; token: string }) {
       const judged = await sendAnswer({ token, questionId: question.id, transcript, by });
       setResult(judged);
       setStage("result");
-      const replies = { next: "good", again: "again", done: "done", person: "person" } as const;
-      const clip = briefing.media.kind === "puppet" ? replyClip(replies[judged.next], me.language) : null;
+      const clip = briefing.media.kind === "puppet" ? replyClip(REPLY[judged.next], me.language) : null;
       const minimum = new Promise((resolve) => setTimeout(resolve, 2300));
       await Promise.all([clip && player.current?.reply(clip), minimum]);
       if (judged.next === "next") await ask(index + 1);
@@ -200,7 +206,7 @@ function Briefing({ me, token }: { me: Me; token: string }) {
   return (
     <main className="worker" lang={me.language}>
       <Player ref={player} media={briefing.media} timeline={briefing.timeline} script={script} scene={talk.scene}
-        gloss={gloss} onCue={setCue} panel={panel}>
+        gloss={gloss} onCue={setCue} onStuck={() => setStage("ready")} panel={panel}>
         <div className="worker-bar">
           <div className="worker-progress" aria-hidden>
             {script.map((item, i) => <i key={item.id} data-state={i < spoken ? "done" : i === spoken ? "now" : undefined} />)}

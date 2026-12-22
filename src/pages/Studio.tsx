@@ -25,8 +25,9 @@ const STEPS = ["Show and tell", "Check the talk", "Check the translations", "Fil
 /** Which of the steps above each stage belongs to. */
 const STEP_OF = { start: -1, notes: 0, writing: 0, english: 1, languages: 2, filming: 3 };
 
-const SITE = (import.meta.env.VITE_CONVEX_SITE_URL as string | undefined)
-  ?? (import.meta.env.VITE_CONVEX_URL as string).replace(".convex.cloud", ".convex.site");
+const SITE = import.meta.env.DEV
+  ? (import.meta.env.VITE_CONVEX_SITE_URL as string)
+  : (import.meta.env.VITE_CONVEX_URL as string).replace(".convex.cloud", ".convex.site");
 
 const say = (error: unknown) => (error instanceof HedraProblem ? error.message : problem(error));
 

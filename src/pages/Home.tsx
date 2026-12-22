@@ -14,6 +14,7 @@ import { follow } from "../lib/follow";
 import { problem } from "../lib/format";
 import { makeKey } from "../lib/keys";
 import { boardPath, Link, navigate } from "../lib/route";
+import { load, sound, unlock } from "../lib/sound";
 
 export function Home() {
   const start = useMutation(api.talks.start);
@@ -122,9 +123,11 @@ function HeroYuzu() {
     setLang(next);
     setWord(-1);
     setSpeaking(true);
-    target.src = media.audio;
+    unlock(target);
     try {
-      await target.play(); // Start inside the tap, then jump to the line.
+      await load(target, media.audio);
+      if (run.current !== mine) return;
+      await target.play();
       target.currentTime = (spoken.start - 60) / 1000;
       await follow(target, {
         mouth: media.mouth,
@@ -154,12 +157,13 @@ function HeroYuzu() {
           Hear him say it
         </p>
         {SAMPLE_LANGUAGES.map((code) => (
-          <button key={code} lang={code} aria-pressed={lang === code} onClick={() => speak(code)}>
+          <button key={code} lang={code} aria-pressed={lang === code} onClick={() => speak(code)}
+            onPointerEnter={() => void sound(samplePlayback("trench", code).media.audio).catch(() => {})}>
             {language(code).native}
           </button>
         ))}
       </div>
-      <audio ref={audio} preload="none" />
+      <audio ref={audio} />
     </div>
   );
 }
